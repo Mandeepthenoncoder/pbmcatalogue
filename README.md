@@ -11,7 +11,7 @@ Catalogue, stock and QR tags. Works on phone, iPad and computer.
 **Who does what**
 
 - **Cataloger**: photo, "do we have this?", how many, tag.
-- **Approver**: compares with the closest old piece, fixes, joins duplicates, sets the price. Nothing reaches stock or billing before this.
+- **Approver**: checks one piece at a time, fixes it, sets the price. Nothing reaches stock or billing before this.
 - **Admin**: also lists, vendors, people, stock corrections and the billing connection.
 
 ## Run it on a computer
