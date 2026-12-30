@@ -7,7 +7,7 @@ import { CardNumber, FactPicker, factsReady, Photo, Stepper } from "@/components
 import { backend } from "@/lib/backend";
 import type { Bag, Entry, Facts, Item } from "@/lib/types";
 
-type Waiting = Entry & { bag: Bag; item: Item };
+type Waiting = Entry & { bag: Bag; item: Item; by: string };
 
 /**
  * One waiting piece at a time, oldest first. No list and no look-alikes, on purpose: the owner
@@ -15,7 +15,7 @@ type Waiting = Entry & { bag: Bag; item: Item };
  * opens by itself, and Skip puts one aside until the end.
  */
 export default function Review() {
-  const { t, me, vendors, problem } = useApp();
+  const { t, me, problem } = useApp();
   const [list, setList] = useState<Waiting[] | null>(null);
   const [total, setTotal] = useState(0);
   const [skipped, setSkipped] = useState<number[]>([]);
@@ -26,8 +26,9 @@ export default function Review() {
       const answer = await backend().from("entries").select("*, bag:bags(*)", { count: "exact" }).eq("status", "waiting").order("created_at").limit(50);
       const rows = must(answer) as unknown as Waiting[];
       const items = rows.length ? must(await backend().from("catalogue").select("*").in("id", rows.map((r) => r.type_id))) as Item[] : [];
+      const people = rows.length ? must(await backend().from("staff").select("user_id, name").in("user_id", rows.map((r) => r.created_by))) as { user_id: string; name: string }[] : [];
       setTotal(answer.count ?? rows.length);
-      setList(rows.map((r) => ({ ...r, item: items.find((i) => i.id === r.type_id)! })).filter((r) => r.item));
+      setList(rows.map((r) => ({ ...r, item: items.find((i) => i.id === r.type_id)!, by: people.find((x) => x.user_id === r.created_by)?.name ?? "" })).filter((r) => r.item));
     } catch (error) { problem(error); setList((old) => old ?? []); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- problem only changes when the lists reload
   }, []);
@@ -42,7 +43,7 @@ export default function Review() {
   return (
     <main className="review">
       <div className="row between">
-        <div><h1>{total} {t("leftToCheck")}</h1><p className="soft">{t("from")} {vendors.find((v) => v.id === entry.bag.vendor_id)?.name}</p></div>
+        <h1>{total} {t("leftToCheck")}</h1>
         {list.length > 1 && <button onClick={skip}>{t("skip")}</button>}
       </div>
       {last && <p className="last" role="status"><Icon name="tick" size={20} />{last}</p>}
@@ -52,8 +53,9 @@ export default function Review() {
 }
 
 function One({ entry, reload, onDone }: { entry: Waiting; reload: () => Promise<void>; onDone: (text: string) => void }) {
-  const { t, label, problem } = useApp();
+  const { t, label, vendors, problem } = useApp();
   const { item } = entry;
+  const vendor = vendors.find((v) => v.id === entry.bag.vendor_id);
   const name = `${label(item.shelf_id)} ${item.number}`;
   const own: Facts = { piece: item.piece_id, shelf: item.shelf_id, pearl: item.pearl_id, colour: item.colour_id, shape: item.shape_id, size: Number(item.size_mm) };
   const [fixing, setFixing] = useState(false);
@@ -83,6 +85,10 @@ function One({ entry, reload, onDone }: { entry: Waiting; reload: () => Promise<
       <Photo id={entry.photo_id} alt="" full />
       <div className="stack">
         <div><h2>{name}, {label(item.colour_id)}</h2><p className="soft">{item.code}{same && item.live ? ` · ${item.stock} ${t("inStock")}` : ""}</p></div>
+        <div className="from">
+          <p><b>{vendor?.code}</b>{vendor?.name}</p>
+          <p className="soft">{t("addedBy")} {entry.by}, {new Date(entry.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>
+        </div>
         {fixing ? (
           <>
             <Stepper value={qty} onChange={setQty} name={t("howMany")} />

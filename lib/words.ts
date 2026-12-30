@@ -57,7 +57,7 @@ const W = {
   nextPiece: "Next piece",
   waiting: "To be checked",
   leftToCheck: "left to check",
-  from: "From",
+  addedBy: "Added by",
   skip: "Skip for now",
   addedToStock: "added to stock",
   approved: "OK",
