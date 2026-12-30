@@ -6,8 +6,8 @@ const latin = Hind({ subsets: ["latin", "devanagari"], weight: ["400", "500", "6
 const telugu = Hind_Guntur({ subsets: ["telugu"], weight: ["400", "500", "600"], variable: "--hind-te" });
 
 export const metadata: Metadata = {
-  title: "Pearls by Mangatraya catalogue",
-  description: "Catalogue, stock and tags for Pearls by Mangatraya",
+  title: "Pearls by Mangatrai catalogue",
+  description: "Catalogue, stock and tags for Pearls by Mangatrai",
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "Pearls" },
 };

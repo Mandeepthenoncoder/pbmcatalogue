@@ -2,7 +2,7 @@ import type { Lang } from "./types";
 
 // [English, Hindi, Telugu]. Admin-only screens stay in English.
 const W = {
-  brand: ["Pearls by Mangatraya", "पर्ल्स बाय मंगतराया", "పెర్ల్స్ బై మంగత్‌రాయా"],
+  brand: ["Pearls by Mangatrai", "पर्ल्स बाय मंगतराय", "పెర్ల్స్ బై మంగత్‌రాయ్"],
   signIn: ["Sign in", "साइन इन करें", "సైన్ ఇన్"],
   signOut: ["Sign out", "साइन आउट", "సైన్ అవుట్"],
   loginName: ["Your sign-in name", "आपका साइन इन नाम", "మీ సైన్ ఇన్ పేరు"],

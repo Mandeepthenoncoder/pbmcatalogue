@@ -11,7 +11,7 @@
   },
   "backend": {
     "auth": {
-      "appName": "Pearls by Mangatraya",
+      "appName": "Pearls by Mangatrai",
       "emailAndPassword": {
         "enabled": true,
         "disableSignUp": true,

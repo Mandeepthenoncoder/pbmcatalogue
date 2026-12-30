@@ -1,4 +1,4 @@
-# Pearls by Mangatraya catalogue
+# Pearls by Mangatrai catalogue
 
 Read README.md first. The owner is not technical: use plain words, and keep every cataloger screen to one question with pictures.
 

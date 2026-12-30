@@ -1,4 +1,4 @@
-# Pearls by Mangatraya: catalogue
+# Pearls by Mangatrai: catalogue
 
 Catalogue, stock and QR tags. Works on phone, iPad and computer.
 
