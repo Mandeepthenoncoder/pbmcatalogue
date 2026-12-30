@@ -6,6 +6,21 @@ import { savePhoto } from "@/lib/storage";
 
 export const maxDuration = 30;
 
+let check: Promise<number[]> | undefined;
+
+/** Self-check: does photo matching run on this server? Worked out once, from a drawn picture. */
+export async function GET() {
+  check ??= sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#fff"/><circle cx="200" cy="200" r="90" fill="#e8b48c"/></svg>'))
+    .jpeg().toBuffer().then(fingerprint).then((f) => f.embedding);
+  try {
+    return Response.json({ matching: "ok", sample: (await check).slice(0, 384).map((v) => Number(v.toFixed(3))) });
+  } catch (error) {
+    check = undefined;
+    console.error("photo matching does not run", error);
+    return fail(500, "MATCHING_DOWN");
+  }
+}
+
 /**
  * A photo comes in. It is matched against the catalogue, and saved unless it is only a search (?save=0).
  * If the photo shows one of our QR tags, the code is returned too.

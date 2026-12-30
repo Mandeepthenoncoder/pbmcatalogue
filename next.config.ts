@@ -8,8 +8,9 @@ const nextConfig: NextConfig = {
     AMPLIFY_BACKEND_PUBLISHABLE_KEY: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
   },
   serverExternalPackages: ["sharp", "onnxruntime-node"],
-  // The photo matching model travels with the photo route.
-  outputFileTracingIncludes: { "/api/photos": ["./model/**", "./node_modules/onnxruntime-node/bin/napi-v*/linux/x64/**"] },
+  // The photo matching model travels with the photo route, with the engine for the processor
+  // that builds it: Amplify builds and runs on Linux arm64, most computers are x64.
+  outputFileTracingIncludes: { "/api/photos": ["./model/**", `./node_modules/onnxruntime-node/bin/napi-v*/linux/${process.arch}/**`] },
   headers: async () => [{
     source: "/:path*",
     headers: [
