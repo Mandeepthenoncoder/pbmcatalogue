@@ -25,7 +25,7 @@ const factsOf = (m: Match): Facts => ({
 
 /** The cataloger's whole job: bag, photo, "do we have this?", how many, tag. One question at a time. */
 export default function AddPieces() {
-  const { t, label, me, options, vendors, reload, problem } = useApp();
+  const { t, of, label, me, options, vendors, reload, problem } = useApp();
   const [step, setStep] = useState<Step | null>(null);
   const [bag, setBag] = useState<Bag | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -83,6 +83,7 @@ export default function AddPieces() {
   const same = (m: Match) => run(async () => {
     const types = must(await backend().from("catalogue").select("*").eq("design_id", m.design_id).order("id")) as Item[];
     setDraft({ ...draft!, type: m, design: null });
+    setFacts(factsOf(m)); // a new colour added on the next screen is like this one in everything else
     setItemNo(m.item.item_no ?? "");
     setLines(types.map((x) => ({ ref: crypto.randomUUID(), type: x, colour: x.colour_id, size: sizeText(x.size_mm, x.size_to), qty: types.length === 1 ? 1 : 0, grams: [] })));
     setStep("count");
@@ -93,9 +94,15 @@ export default function AddPieces() {
     setStep("count");
   };
 
+  /** One more pearl colour of the design in hand, straight from the quantity screen. */
+  const addColour = (colour: number) => {
+    setLines([...lines, { ref: crypto.randomUUID(), type: null, colour, size: sizeText(facts.size, facts.sizeTo), qty: 1, grams: [] }]);
+    if (!draft!.type) setColours([...colours, colour]);
+  };
+
   const save = () => run(async () => {
     const d = draft!, saved: Done[] = [];
-    let design = d.design?.design_id ?? null;
+    let design = (d.design ?? d.type)?.design_id ?? null;
     // One after another: the first colour makes the design, the others join it. Each line keeps
     // its ref, so trying again after a lost connection never adds a colour twice.
     for (const line of lines.filter((l) => l.qty > 0)) {
@@ -175,13 +182,14 @@ export default function AddPieces() {
   if (step === "count") {
     const change = (ref: string, part: Partial<Line>) => setLines(lines.map((l) => (l.ref === ref ? { ...l, ...part } : l)));
     const setQty = (ref: string, qty: number) => change(ref, { qty });
+    const others = of("colour").filter((o) => !lines.some((l) => l.colour === o.id));
     const counted = lines.filter((l) => l.qty > 0);
     const ready = !weighed || counted.every((l) => gramsOf(l.grams, l.qty) && (tagNo || l.type?.item_no));
     const one = lines.length === 1 ? lines[0] : null, total = lines.reduce((n, l) => n + l.qty, 0);
     return (
       <main className="flow">
         <Question title={t(one ? "howMany" : "howManyEach")} onBack={() => setStep(draft!.type ? "match" : "facts")} />
-        <span className={one ? "hero" : "hero small"}><Mine src={draft!.preview} /></span>
+        <span className="hero small"><Mine src={draft!.preview} /></span>
         {one ? (
           <>
             <Stepper value={one.qty} onChange={(n) => setQty(one.ref, n)} name={t("howMany")} />
@@ -198,11 +206,17 @@ export default function AddPieces() {
             </li>
           ))}</ul>
         )}
-        {(one || !draft!.type) && <CardNumber value={itemNo} onChange={setItemNo} />}
+        {others.length > 0 && (
+          <section className="others">
+            <h2>{t("otherPearls")}</h2>
+            <div className="tiles">{others.map((o) => <button key={o.id} className="tile" onClick={() => addColour(o.id)}><span className="pearl" style={{ "--c": o.hex } as React.CSSProperties} />{o.label_en}</button>)}</div>
+          </section>
+        )}
+        {(one || lines.some((l) => !l.type)) && <CardNumber value={itemNo} onChange={setItemNo} />}
         {weighed && <CardNumber value={malaNo} onChange={setMalaNo} label={t("tagNumber")} />}
         {!ready && total > 0 && <p className="soft">{t("malaNeeds")}</p>}
-        {draft!.type && !one && <button onClick={() => otherColour(draft!.type!)}>{t("otherColour")}</button>}
-        <button className="solid push" disabled={busy || total < 1 || !ready} onClick={save}>{busy ? <span className="spin" /> : t("next")}</button>
+        {draft!.type && !one && <button onClick={() => otherColour(draft!.type!)}>{t("otherSize")}</button>}
+        <button className="solid push stick" disabled={busy || total < 1 || !ready} onClick={save}>{busy ? <span className="spin" /> : t("next")}</button>
       </main>
     );
   }

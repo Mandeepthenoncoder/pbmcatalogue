@@ -56,6 +56,8 @@ const W = {
   largest: "Largest",
   allCorrect: "All correct",
   howMany: "How many?",
+  otherSize: "Other size",
+  otherPearls: "Same design in other pearls? Tap to add",
   howManyEach: "How many of each colour?",
   allYouHave: "tap all you have",
   next: "Next",
