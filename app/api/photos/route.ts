@@ -1,0 +1,53 @@
+import sharp from "sharp";
+import jsQR from "jsqr";
+import { fingerprint } from "@/lib/fingerprint";
+import { fail, signedIn } from "@/lib/server";
+import { savePhoto } from "@/lib/storage";
+
+export const maxDuration = 30;
+
+/**
+ * A photo comes in. It is matched against the catalogue, and saved unless it is only a search (?save=0).
+ * If the photo shows one of our QR tags, the code is returned too.
+ */
+export async function POST(request: Request) {
+  const me = await signedIn();
+  if (!me) return fail(401, "SIGNED_OUT");
+  const save = new URL(request.url).searchParams.get("save") !== "0";
+  const raw = Buffer.from(await request.arrayBuffer());
+  if (!raw.length || raw.length > 5 * 1024 * 1024) return fail(413, "PHOTO_TOO_BIG");
+
+  let full: Buffer;
+  try {
+    full = await sharp(raw).rotate().resize(1280, 1280, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+  } catch {
+    return fail(400, "NOT_A_PHOTO");
+  }
+
+  if (!save) {
+    const { data, info } = await sharp(full).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const code = jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data;
+    if (code) {
+      const { data: items } = await me.db.rpc("find_code", { p_code: code });
+      if (items?.length) return Response.json({ code: items[0].code, matches: [] });
+    }
+  }
+
+  const { model, embedding, piece } = await fingerprint(full);
+  const vector = JSON.stringify(embedding.map((v) => Number(v.toFixed(6))));
+  const { data: near, error } = await me.db.rpc("match_photo", { p_embedding: vector, p_model: model, p_limit: save ? 3 : 9 });
+  if (error) return fail(500, "SEARCH_FAILED");
+  const matches = near as { type_id: number }[];
+  const { data: items } = matches.length
+    ? await me.db.from("catalogue").select("*").in("id", matches.map((m) => m.type_id))
+    : { data: [] };
+  const found = matches.map((m) => ({ ...m, item: items?.find((i) => i.id === m.type_id) })).filter((m) => m.item);
+  if (!save) return Response.json({ matches: found });
+
+  const id = crypto.randomUUID();
+  const small = await sharp(piece).jpeg({ quality: 80 }).toBuffer();
+  await Promise.all([savePhoto(id, "full", full), savePhoto(id, "small", small)]);
+  const added = await me.db.from("photos").insert({ id, model, embedding: vector });
+  if (added.error) return fail(500, "SAVE_FAILED");
+  return Response.json({ id, matches: found });
+}
