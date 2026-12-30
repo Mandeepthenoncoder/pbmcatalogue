@@ -6,7 +6,7 @@ export type Me = { user_id: string; name: string; role: Role; active: boolean; l
 export type Vendor = { id: number; code: string; name: string; active: boolean };
 export type Option = {
   id: number; kind: Kind; label_en: string;
-  icon: string | null; hex: string | null; prefix: string | null; piece_ids: number[] | null; graded: boolean; weighed: boolean; sort: number; active: boolean;
+  icon: string | null; hex: string | null; prefix: string | null; piece_ids: number[] | null; graded: boolean; weighed: boolean; water: Water | null; sort: number; active: boolean;
 };
 export type Item = {
   id: number; code: string; design_id: number; shelf_id: number; number: number; piece_id: number; name: string;

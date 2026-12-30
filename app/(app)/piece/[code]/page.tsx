@@ -15,7 +15,7 @@ type Move = { id: number; qty: number; reason: string; bill_no: string | null; n
 
 export default function Piece() {
   const code = decodeURIComponent(useParams<{ code: string }>().code);
-  const { t, label, me, problem } = useApp();
+  const { t, of, label, me, problem } = useApp();
   const [item, setItem] = useState<Item | null | undefined>();
   const [others, setOthers] = useState<Item[]>([]);
   const [moves, setMoves] = useState<Move[]>([]);
@@ -66,6 +66,9 @@ export default function Piece() {
         <dl>{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <div className="row"><Qr code={qrText(tag)} size={84} /><b className="code">{item.item_no ?? item.code}{item.item_no && <span>{item.code}</span>}</b>
           <Link className="button grow" href={labelsLink(tags)} target="_blank"><Icon name="print" size={24} />{t("printTags")}</Link></div>
+        {boss && !item.pearl_id && (
+          <label>{t("pearlMissing")}<select value="" onChange={(e) => change("set_pearl", { p_pearl: Number(e.target.value) })}><option value="" disabled>{t("choose")}</option>{of("pearl").filter((o) => o.water === item.water).map((o) => <option key={o.id} value={o.id}>{o.label_en}</option>)}</select></label>
+        )}
         {boss && (
           <form className="inline" onSubmit={(e) => { e.preventDefault(); void change("set_item_no", { p_item_no: itemNo || null }); }}>
             <CardNumber value={itemNo} onChange={setItemNo} /><button>{t("save")}</button>

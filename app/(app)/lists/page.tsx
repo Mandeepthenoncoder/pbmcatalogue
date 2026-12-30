@@ -7,7 +7,7 @@ import { freePrefix } from "@/components/parts";
 import { backend } from "@/lib/backend";
 import type { Kind } from "@/lib/types";
 
-const TABS: ["vendor" | Kind, string][] = [["piece", "Pieces"], ["shelf", "Designs"], ["colour", "Colours"], ["shape", "Shapes"], ["pearl", "Saltwater pearls"], ["vendor", "Vendors"]];
+const TABS: ["vendor" | Kind, string][] = [["piece", "Pieces"], ["shelf", "Designs"], ["colour", "Colours"], ["shape", "Shapes"], ["pearl", "Pearl types"], ["vendor", "Vendors"]];
 
 /** Every word and picture the catalogers see. */
 export default function Lists() {
@@ -38,7 +38,7 @@ export default function Lists() {
           ? backend().from("vendors").insert({ code: get("code")!.toUpperCase(), name: get("name") })
           : backend().from("options").insert({
               kind: tab, label_en: get("en"),
-              ...(icons ? { icon: icon ?? "other" } : {}), ...(tab === "piece" ? { weighed: /mala|necklace|haar/i.test(get("en")!) } : {}), ...(tab === "colour" ? { hex: get("hex") } : {}), ...(tab === "shelf" ? { prefix: freePrefix(get("en")!, options.map((o) => o.prefix)) } : {}),
+              ...(icons ? { icon: icon ?? "other" } : {}), ...(tab === "piece" ? { weighed: /mala|necklace|haar/i.test(get("en")!) } : {}), ...(tab === "colour" ? { hex: get("hex") } : {}), ...(tab === "pearl" ? { water: get("water") } : {}), ...(tab === "shelf" ? { prefix: freePrefix(get("en")!, options.map((o) => o.prefix)) } : {}),
             }));
         if (ok) { form.reset(); setIcon(null); }
       }}>
@@ -47,6 +47,7 @@ export default function Lists() {
         ) : (
           <>
             <label>Name<input name="en" required maxLength={60} /></label>
+            {tab === "pearl" && <label>Water<select name="water"><option value="fresh">Freshwater</option><option value="salt">Saltwater</option></select></label>}
             {tab === "colour" && <label>Colour<input name="hex" type="color" defaultValue="#f3c3a5" /></label>}
           </>
         )}
@@ -58,10 +59,10 @@ export default function Lists() {
       <ul className="list">
         {tab === "vendor"
           ? vendors.map((v) => <li key={v.id} className={v.active ? "" : "off"}><b className="tagcode">{v.code}</b><span className="grow">{v.name}</span><button onClick={() => run(() => backend().from("vendors").update({ active: !v.active }).eq("id", v.id))}>{v.active ? "Hide" : "Show"}</button></li>)
-          : options.filter((o) => o.kind === tab).map((o) => (
+          : options.filter((o) => o.kind === tab).sort((a, b) => (a.water ?? "").localeCompare(b.water ?? "")).map((o) => (
             <li key={o.id} className={o.active ? "" : "off"}>
               {o.hex ? <span className="pearl" style={{ "--c": o.hex } as React.CSSProperties} /> : o.icon ? <Icon name={o.icon} size={36} /> : null}
-              <b className="grow">{o.label_en}</b>
+              <span className="grow"><b>{o.label_en}</b>{o.water && <span className="soft">{o.water === "fresh" ? "Freshwater" : "Saltwater"}</span>}</span>
               {o.prefix && <b className="tagcode">{o.prefix}</b>}
               <button onClick={() => run(() => backend().from("options").update({ active: !o.active }).eq("id", o.id))}>{o.active ? "Hide" : "Show"}</button>
             </li>

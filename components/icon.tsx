@@ -50,6 +50,7 @@ const ART: Record<string, React.ReactNode> = {
   tick: <path d="m12 34 14 14 27-32" />,
   back: <path d="M38 12 18 32l20 20" />,
   eye: <><path d="M5 32c12-20 42-20 54 0-12 20-42 20-54 0Z" /><circle cx="32" cy="32" r="8" /></>,
+  folder: <path d="M6 14h19l6 8h27v32H6Z" />,
   boxes: <path d="M8 22 32 10l24 12v22L32 56 8 44Zm0 0 24 12 24-12M32 34v22" />,
   lists: <path d="M10 16h6M10 32h6M10 48h6M26 16h28M26 32h28M26 48h28" />,
   people: <><circle cx="24" cy="22" r="10" /><path d="M6 54c0-24 36-24 36 0M42 13c12 2 12 17 1 19M47 38c8 2 11 8 11 16" /></>,

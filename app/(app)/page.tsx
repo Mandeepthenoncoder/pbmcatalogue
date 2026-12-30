@@ -50,7 +50,11 @@ export default function AddPieces() {
     setBusy(false);
   };
 
-  const guess = (f: Facts) => { setFacts(f); setColours(f.colour ? [f.colour] : []); };
+  const guess = (f: Facts) => {
+    // The closest piece may be from the other water: its pearl type does not fit this bag.
+    const fits = options.find((o) => o.id === f.pearl)?.water === bag!.water;
+    setFacts({ ...f, pearl: fits ? f.pearl : null }); setColours(f.colour ? [f.colour] : []);
+  };
 
   const photo = (file: File) => run(async () => {
     const { id, matches } = await addPhoto(file);
@@ -111,7 +115,7 @@ export default function AddPieces() {
       const rows = must(await backend().rpc("add_piece", {
         p_ref: line.ref, p_bag: bag!.id, p_photo: d.photo, p_qty: line.qty, p_item_no: no || null, p_grams: grams, p_tag_no: (weighed && end(malaNo)) || null,
         ...(line.type ? { p_type: line.type.id } : {
-          p_design: design, p_shelf: facts.shelf, p_piece: facts.piece, p_pearl: bag!.water === "salt" ? facts.pearl : null,
+          p_design: design, p_shelf: facts.shelf, p_piece: facts.piece, p_pearl: facts.pearl,
           p_colour: line.colour, p_shape: facts.shape, p_size: facts.size, p_size_to: facts.sizeTo,
         }),
       })) as { entry_id: number; code: string }[];
@@ -175,7 +179,7 @@ export default function AddPieces() {
       <Question title={t("isCorrect")} onBack={() => setStep(draft!.matches.length ? "match" : "photo")} />
       {draft!.design && <div className="row"><span className="thumb mine"><Mine src={draft!.preview} /></span><b>{label(draft!.design.item.shelf_id)} {draft!.design.item.number}</b></div>}
       <FactPicker facts={facts} water={bag!.water} set={setFacts} colours={colours} setColours={setColours} only={draft!.design ? ["pearl", "colour", "shape", "size"] : undefined} />
-      <button className="solid push stick" disabled={!factsReady({ ...facts, colour: colours[0] ?? null }, bag!.water, !draft!.design)} onClick={count}>{t("allCorrect")}</button>
+      <button className="solid push stick" disabled={!factsReady({ ...facts, colour: colours[0] ?? null }, !draft!.design)} onClick={count}>{t("allCorrect")}</button>
     </main>
   );
 

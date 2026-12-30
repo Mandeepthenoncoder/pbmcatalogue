@@ -63,7 +63,7 @@ export function freePrefix(name: string, used: (string | null)[]) {
 }
 
 /** The admin adds a missing word right where it is missing, and it is chosen at once. */
-function QuickAdd({ kind, piece, onDone }: { kind: Kind; piece: number | null; onDone: (id: number | null) => void }) {
+function QuickAdd({ kind, piece, water, onDone }: { kind: Kind; piece: number | null; water: Water; onDone: (id: number | null) => void }) {
   const { t, options, reload, problem } = useApp();
   const [name, setName] = useState("");
   const [hex, setHex] = useState("#f3c3a5");
@@ -78,7 +78,7 @@ function QuickAdd({ kind, piece, onDone }: { kind: Kind; piece: number | null; o
       if (known && !known.active) must(await backend().from("options").update({ active: true }).eq("id", known.id));
       if (!known) {
         const row = must(await backend().from("options").insert({
-          kind, label_en, sort: 90, ...(kind === "colour" ? { hex } : {}), ...(kind === "piece" ? { weighed: /mala|necklace|haar/i.test(label_en) } : {}),
+          kind, label_en, sort: 90, ...(kind === "colour" ? { hex } : {}), ...(kind === "pearl" ? { water } : {}), ...(kind === "piece" ? { weighed: /mala|necklace|haar/i.test(label_en) } : {}),
           ...(kind === "shelf" ? { prefix: freePrefix(label_en, options.map((o) => o.prefix)), piece_ids: piece ? [piece] : null } : {}),
         }).select("id").single()) as { id: number };
         id = row.id;
@@ -134,7 +134,7 @@ export function FactPicker({ facts, water, set, only, colours, setColours }: {
   const boss = me.role === "admin";
   const strung = of("piece").find((o) => o.id === facts.piece)?.graded ?? false, graded = facts.sizeTo != null;
   const rows: [Kind, string][] = [["piece", t("piece")], ["shelf", t("design")], ["pearl", t("pearl")], ["colour", t("colour")], ["shape", t("shape")]];
-  const fits = (o: Option, piece: number | null) => o.kind !== "shelf" || !piece || !o.piece_ids || o.piece_ids.includes(piece);
+  const fits = (o: Option, piece: number | null) => (o.kind === "pearl" ? o.water === water : o.kind !== "shelf" || !piece || !o.piece_ids || o.piece_ids.includes(piece));
   const many = (kind: Kind) => (kind === "colour" && setColours ? colours ?? [] : null);
   const choose = (kind: Kind, o: Option) => {
     const picked = many(kind);
@@ -146,7 +146,7 @@ export function FactPicker({ facts, water, set, only, colours, setColours }: {
   };
   return (
     <div className="facts">
-      {rows.filter(([k]) => show(k) && (k !== "pearl" || water === "salt")).map(([kind, title]) => {
+      {rows.filter(([k]) => show(k)).map(([kind, title]) => {
         const all = of(kind).filter((o) => fits(o, facts.piece) || o.id === facts[kind]), chosen = facts[kind], limit = 7;
         const first = all.slice(0, limit);
         const visible = open[kind] || all.length <= limit + 1 ? all : chosen && !first.some((o) => o.id === chosen) ? [...first.slice(0, -1), ...all.filter((o) => o.id === chosen)] : first;
@@ -163,7 +163,7 @@ export function FactPicker({ facts, water, set, only, colours, setColours }: {
               {visible.length < all.length && <button type="button" className="tile dashed" onClick={() => setOpen({ ...open, [kind]: true })}>{t("more")}</button>}
               {boss && <button type="button" className="tile dashed" aria-expanded={adding === kind} onClick={() => setAdding(adding === kind ? null : kind)}><Icon name="plus" size={24} />{t("add")}</button>}
             </div>
-            {boss && adding === kind && <QuickAdd kind={kind} piece={facts.piece} onDone={(id) => { setAdding(null); if (id) { setOpen({ ...open, [kind]: true }); if (many(kind)) setColours!([...many(kind)!, id]); else set({ ...facts, [kind]: id }); } }} />}
+            {boss && adding === kind && <QuickAdd kind={kind} piece={facts.piece} water={water} onDone={(id) => { setAdding(null); if (id) { setOpen({ ...open, [kind]: true }); if (many(kind)) setColours!([...many(kind)!, id]); else set({ ...facts, [kind]: id }); } }} />}
           </fieldset>
         );
       })}
@@ -203,8 +203,8 @@ export function Stepper({ value, step = 1, min = 1, max = 10000, onChange, name 
   );
 }
 
-export const factsReady = (f: Facts, water: Water, withDesign: boolean) =>
-  !!(f.colour && f.shape && f.size && (f.sizeTo == null || f.sizeTo > f.size) && (water === "fresh" || f.pearl) && (!withDesign || (f.piece && f.shelf)));
+export const factsReady = (f: Facts, withDesign: boolean) =>
+  !!(f.colour && f.shape && f.size && (f.sizeTo == null || f.sizeTo > f.size) && f.pearl && (!withDesign || (f.piece && f.shelf)));
 
 export function Photo({ id, alt, full }: { id: string; alt: string; full?: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element -- private photo behind sign-in

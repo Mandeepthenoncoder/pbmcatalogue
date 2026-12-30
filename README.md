@@ -14,6 +14,8 @@ Catalogue, stock and QR tags. Works on phone, iPad and computer.
 - **Approver**: checks one piece at a time and fixes it. Nothing reaches stock or billing before this.
 - **Admin**: also lists, vendors, people, stock corrections and the billing connection.
 
+**Pearl types** belong to one water. Freshwater: Ordinary (ORD), Special (SPL), Deluxe (DLX). Saltwater: South Sea, Akoya (JCP), Tahitian (BTP), Keshi. Stock is shown in folders by water, then type.
+
 **Malas** are one size (6 mm) or graded (3 to 8 mm). Each mala is weighed, so each gets its own tag with three lines: grams, code, no. If no number is typed, our own short code is printed there.
 
 ## Run it on a computer

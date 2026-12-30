@@ -72,7 +72,7 @@ function One({ entry, reload, onDone }: { entry: Waiting; reload: () => Promise<
   const code = itemNo.replace(/[^A-Za-z0-9]+$/, "");
   const call = async (rpc: string, args: Record<string, unknown> = {}) => must(await backend().rpc(rpc, { p_entry: entry.id, ...args }));
   const saveFix = (f: Facts) => call("fix_entry", {
-    p_qty: Math.max(1, qty), p_pearl: item.water === "salt" ? f.pearl : null, p_colour: f.colour, p_shape: f.shape, p_size: f.size, p_size_to: f.sizeTo,
+    p_qty: Math.max(1, qty), p_pearl: f.pearl, p_colour: f.colour, p_shape: f.shape, p_size: f.size, p_size_to: f.sizeTo,
     p_shelf: f.shelf, p_piece: f.piece, p_item_no: code || null,
     p_grams: weighed(f) ? gramsOf(grams, qty) : null, p_tag_no: (weighed(f) && malaNo.replace(/[^A-Za-z0-9]+$/, "")) || null,
   });
@@ -104,7 +104,7 @@ function One({ entry, reload, onDone }: { entry: Waiting; reload: () => Promise<
             <div className="actions">
               <button onClick={() => { setFixing(false); setFacts(own); setQty(entry.qty); setItemNo(entry.item_no ?? ""); setMalaNo(entry.tag_no ?? ""); setGrams((entry.grams ?? []).map((g) => String(Number(g)))); }}>{t("back")}</button>
               <button className="danger" disabled={busy} onClick={() => run(() => call("reject_entry"), `${name}: ${t("rejected")}`)}>{t("notOurs")}</button>
-              <button className="solid" disabled={busy || qty < 1 || !factsReady(facts, item.water, true) || (weighed(facts) && !gramsOf(grams, qty))} onClick={() => run(() => saveFix(facts))}>{t("save")}</button>
+              <button className="solid" disabled={busy || qty < 1 || !factsReady(facts, true) || (weighed(facts) && !gramsOf(grams, qty))} onClick={() => run(() => saveFix(facts))}>{t("save")}</button>
             </div>
           </>
         ) : (
