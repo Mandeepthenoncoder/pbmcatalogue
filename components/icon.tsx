@@ -29,7 +29,6 @@ const ART: Record<string, React.ReactNode> = {
   // app
   camera: <><path d="M6 20h13l5-8h16l5 8h13v32H6Z" /><circle cx="32" cy="35" r="10" /></>,
   photoSearch: <><path d="M8 20V10h10M56 20V10H46M8 44v10h10" /><circle cx="31" cy="31" r="11" /><path d="m40 40 14 14" /></>,
-  speaker: <path d="M8 25h11l13-11v36L19 39H8ZM42 23c6 5 6 13 0 18M49 15c12 9 12 25 0 34" />,
   plus: <path d="M32 12v40M12 32h40" />,
   minus: <path d="M12 32h40" />,
   tick: <path d="m12 34 14 14 27-32" />,

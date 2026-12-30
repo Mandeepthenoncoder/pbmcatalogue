@@ -192,7 +192,7 @@ function StartBag({ vendors, onStart, reload }: { vendors: { id: number; code: s
   );
   return (
     <main className="flow">
-      <Question title={t("whoSent")} read={`${t("whoSent")} ${t("whatInside")}`} />
+      <Question title={t("whoSent")} />
       <div className="tiles two">
         {vendors.filter((v) => v.active).map((v) => <button key={v.id} className="tile vendor" aria-pressed={vendor === v.id} onClick={() => setVendor(v.id)}><b>{v.code}</b>{v.name}</button>)}
         <button className="tile vendor dashed" onClick={() => setAdding(true)}><Icon name="plus" size={26} />{t("newVendor")}</button>

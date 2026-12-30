@@ -23,13 +23,12 @@ export function PhotoButton({ onPhoto, busy, className, children }: { onPhoto: (
   );
 }
 
-export function Question({ title, read, onBack }: { title: string; read?: string; onBack?: () => void }) {
-  const { t, speak } = useApp();
+export function Question({ title, onBack }: { title: string; onBack?: () => void }) {
+  const { t } = useApp();
   return (
     <div className="question">
       {onBack && <button className="quiet round" aria-label={t("back")} onClick={onBack}><Icon name="back" size={24} /></button>}
       <h1>{title}</h1>
-      <button className="round listen" aria-label={t("listen")} onClick={() => speak(read ?? title)}><Icon name="speaker" size={26} /></button>
     </div>
   );
 }

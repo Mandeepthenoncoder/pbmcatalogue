@@ -9,7 +9,6 @@ const W = {
   check: "Check",
   stock: "Stock",
   search: "Search by photo",
-  listen: "Read aloud",
   back: "Back",
   wait: "Please wait",
   whoSent: "Who sent this bag?",

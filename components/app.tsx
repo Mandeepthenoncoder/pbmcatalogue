@@ -13,7 +13,7 @@ import { PhotoButton, PieceCard } from "./parts";
 type App = {
   me: Me; t: (w: Word) => string; label: (id: number | null) => string;
   options: Option[]; of: (kind: Kind) => Option[]; vendors: Vendor[];
-  reload: () => Promise<void>; speak: (text: string) => void; problem: (error: unknown) => void;
+  reload: () => Promise<void>; problem: (error: unknown) => void;
 };
 const Context = createContext<App | null>(null);
 export const useApp = () => useContext(Context)!;
@@ -71,15 +71,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     t: say,
     of: (kind) => options.filter((o) => o.kind === kind && o.active),
     label: (id) => options.find((x) => x.id === id)?.label_en ?? "",
-    speak: (text) => {
-      if (!("speechSynthesis" in window)) return;
-      speechSynthesis.cancel();
-      const line = new SpeechSynthesisUtterance(text);
-      line.lang = "en-IN";
-      line.voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-") === "en-IN") ?? null;
-      line.rate = 0.9;
-      speechSynthesis.speak(line);
-    },
     problem: (error) => {
       const code = error instanceof Error ? error.message : "";
       if (code === "SIGNED_OUT") router.replace("/login?problem=SIGNED_OUT");

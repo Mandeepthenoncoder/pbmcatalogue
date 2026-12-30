@@ -64,7 +64,6 @@ label { display: grid; gap: 4px; font-weight: 500; font-size: 16px; }
 .flow { max-width: 520px; margin: 0 auto; padding: 18px 16px 24px; display: flex; flex-direction: column; gap: 18px; min-height: calc(100dvh - 140px); }
 .question { display: flex; align-items: center; gap: 8px; }
 .question h1 { flex: 1; }
-.listen { color: var(--accent); }
 .push { margin-top: auto; }
 .flow > button, .flow > .button, .pair button { min-height: 62px; font-size: 19px; }
 .stick { position: sticky; bottom: 88px; box-shadow: 0 0 0 8px var(--page); }
