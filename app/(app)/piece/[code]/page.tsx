@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { must, useApp } from "@/components/app";
 import { Icon } from "@/components/icon";
-import { Photo, PieceCard, Qr } from "@/components/parts";
+import { CardNumber, Photo, PieceCard, Qr, qrText } from "@/components/parts";
 import { backend } from "@/lib/backend";
 import { rupees } from "@/lib/photo";
 import type { Item } from "@/lib/types";
@@ -20,6 +20,7 @@ export default function Piece() {
   const [moves, setMoves] = useState<Move[]>([]);
   const [price, setPrice] = useState("");
   const [count, setCount] = useState("");
+  const [itemNo, setItemNo] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -28,6 +29,7 @@ export default function Piece() {
       if (!found) return;
       setPrice(found.price == null ? "" : String(Number(found.price)));
       setCount(String(found.stock));
+      setItemNo(found.item_no ?? "");
       const [o, m] = await Promise.all([
         backend().from("catalogue").select("*").eq("design_id", found.design_id).eq("live", true).neq("id", found.id),
         backend().from("stock_moves").select("id, qty, reason, bill_no, note, created_at").eq("type_id", found.id).order("id", { ascending: false }).limit(20),
@@ -57,11 +59,16 @@ export default function Piece() {
         <h1>{label(item.shelf_id)} {item.number}</h1>
         <p className="headline"><b>{rupees(item.price) ?? t("noPrice")}</b><span className={item.stock > 0 ? "" : "bad"}>{item.live ? `${item.stock} ${t("inStock")}` : t("waiting")}</span></p>
         <dl>{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-        <div className="row"><Qr code={item.code} size={84} /><span><b className="code">{item.code}</b></span>
-          <Link className="button grow" href={`/labels?code=${encodeURIComponent(item.code)}&n=${Math.max(1, item.stock)}`} target="_blank"><Icon name="print" size={24} />{t("printTags")}</Link></div>
+        <div className="row"><Qr code={qrText(item.code, item.item_no)} size={84} /><b className="code">{item.code}{item.item_no && <span>{item.item_no}</span>}</b>
+          <Link className="button grow" href={`/labels?code=${encodeURIComponent(item.code)}&n=${Math.max(1, item.stock)}&no=${encodeURIComponent(item.item_no ?? "")}`} target="_blank"><Icon name="print" size={24} />{t("printTags")}</Link></div>
         {boss && item.live && (
           <form className="inline" onSubmit={(e) => { e.preventDefault(); void change("set_price", { p_price: price.trim() ? Number(price) : null }); }}>
             <label>{t("price")} ₹<input inputMode="decimal" pattern="\d*\.?\d{0,2}" value={price} onChange={(e) => setPrice(e.target.value)} /></label><button>{t("save")}</button>
+          </form>
+        )}
+        {boss && (
+          <form className="inline" onSubmit={(e) => { e.preventDefault(); void change("set_item_no", { p_item_no: itemNo || null }); }}>
+            <CardNumber value={itemNo} onChange={setItemNo} /><button>{t("save")}</button>
           </form>
         )}
         {me.role === "admin" && item.live && (

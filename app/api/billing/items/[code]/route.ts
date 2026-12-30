@@ -7,6 +7,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
   const { data, error } = await caller.db.rpc("billing_item", { p_code: decodeURIComponent((await params).code) });
   if (error) return fail(500, "FAILED");
   if (!data?.length) return fail(404, "NOT_FOUND");
-  const { code, name, piece, water, pearl, colour, shape, size_mm, price, stock, live } = data[0];
-  return Response.json({ code, name, piece, water, pearl, colour, shape, size_mm, price, stock, approved: live });
+  const { code, name, piece, water, pearl, colour, shape, size_mm, price, stock, live, item_no } = data[0];
+  return Response.json({ code, name, piece, water, pearl, colour, shape, size_mm, price, stock, item_no, approved: live });
 }

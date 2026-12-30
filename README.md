@@ -5,7 +5,7 @@ Catalogue, stock and QR tags. Works on phone, iPad and computer.
 **How pieces are organised**
 
 1. **Design**: what it looks like, such as Butterfly 3. The app gives the number.
-2. **Type**: pearl, colour, shape and size under a design. Each type has one QR code, such as `B3-A`.
+2. **Type**: pearl, colour, shape and size under a design. Each type has one QR code, such as `B3-A`, followed by the number on the vendor's card if there is one: `B3-A 250/350`.
 3. **Bag**: which vendor sent it and how many. The same piece from another vendor only adds stock.
 
 **Who does what**
@@ -23,7 +23,7 @@ npm install
 aws amplifygen3 local run
 ```
 
-Photos go to `.photos/` locally, and matching uses a simple outline method.
+Photos go to `.photos/` locally.
 
 ## Deploy
 
@@ -33,12 +33,11 @@ aws amplifygen3 deploy --env production   # live link
 ```
 
 The deployed app needs a private S3 bucket integration (`BUCKET_NAME`, `BUCKET_REGION`) for photos.
-A Bedrock integration (`BEDROCK_REGION`) turns on stronger photo matching. Photos saved with one method
-are not compared with photos saved with the other, so connect Bedrock before real cataloguing starts.
+Photo matching runs inside the app (DINOv2 small, Apache 2.0, in `model/`), so it needs no AI service.
 
 ## Where things are
 
 - `migrations/`: tables, access rules and the stock logic. Never edit an applied file; add a new one.
 - `app/(app)/`: the screens. `lib/words.ts`: the words on the cataloger and approver screens, in plain English.
-- `lib/fingerprint.ts`: photo matching. `lib/storage.ts`: photo files.
+- `lib/fingerprint.ts`: photo matching (run `scripts/refingerprint.mts` after changing it). `components/camera.tsx`: the square guide. `lib/storage.ts`: photo files.
 - `app/api/billing/`: what the billing software calls. Instructions are on the Billing screen.

@@ -40,7 +40,7 @@ export default function People() {
         if (await send("POST", Object.fromEntries(new FormData(form)), "Added. Give them the sign-in name and password.")) form.reset();
       }}>
         <label>Name<input name="name" required maxLength={80} /></label>
-        <label>Sign-in name<input name="login" required autoCapitalize="none" autoComplete="off" placeholder="ravi" /></label>
+        <label>Sign-in name<input name="login" required autoCapitalize="none" autoComplete="off" /></label>
         <label>Password<input name="password" type="text" required minLength={8} autoComplete="off" /></label>
         <label>Job<select name="role">{ROLES.map(([r, text]) => <option key={r} value={r}>{text}</option>)}</select></label>
         <button className="solid">Add</button>
@@ -52,7 +52,7 @@ export default function People() {
             <span className="grow"><b>{p.name}</b><span className="soft">{p.login}</span></span>
             {resetting === p.user_id ? (
               <form className="row" onSubmit={async (e) => { e.preventDefault(); if (await send("PATCH", { user_id: p.user_id, password: new FormData(e.currentTarget).get("password") }, `New password saved for ${p.name}.`)) setResetting(null); }}>
-                <input name="password" aria-label={`New password for ${p.name}`} placeholder="New password" minLength={8} required autoComplete="off" /><button className="solid">Save</button>
+                <input name="password" aria-label={`New password for ${p.name}`} minLength={8} required autoComplete="off" /><button className="solid">Save</button>
               </form>
             ) : (
               <>

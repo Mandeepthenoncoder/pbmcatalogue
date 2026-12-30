@@ -35,7 +35,7 @@ export default function Billing() {
           {!k.revoked_at && <button onClick={async () => { try { await call("/api/billing/keys", json("DELETE", { id: k.id })); await load(); } catch (error) { problem(error); } }}>Turn off</button>}</li>
       ))}</ul>
       <h2>Instructions for the billing software</h2>
-      <p>Send the key with every request, as <code>Authorization: Bearer KEY</code>. The QR on a tag holds only the code, such as B3-A.</p>
+      <p>Send the key with every request, as <code>Authorization: Bearer KEY</code>. The QR on a tag holds our code and, after a space, the number from the card: <code>B3-A 250/350</code>. Send the part before the space.</p>
       <h3>What is this tag?</h3>
       <pre>{`GET ${site}/api/billing/items/B3-A\n\n{ "code": "B3-A", "name": "Butterfly 3", "piece": "Tops",\n  "colour": "White", "size_mm": 6, "price": 850, "stock": 13, "approved": true, ... }`}</pre>
       <h3>A piece was sold, or came back</h3>

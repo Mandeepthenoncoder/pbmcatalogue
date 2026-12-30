@@ -13,14 +13,15 @@
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-amplifygen3/postgrest-js": "^1.0.0",
-    "@aws-sdk/client-bedrock-runtime": "^3.1199.0",
     "@aws-sdk/client-s3": "^3.1199.0",
     "@aws-sdk/credential-providers": "^3.1199.0",
     "jsqr": "^1.4.0",
     "next": "16.5.3",
+    "onnxruntime-node": "^1.31.1",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "sharp": "^0.35.6"
   },
   "devDependencies": {

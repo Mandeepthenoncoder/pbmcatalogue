@@ -25,6 +25,20 @@ const ART: Record<string, React.ReactNode> = {
   leaf: <path d="M12 52C8 24 26 10 54 10c0 28-14 46-42 42Zm0 0L40 24" />,
   peacock: <><path d="M32 56C10 50 8 22 20 12c4 6 8 8 12 8s8-2 12-8c12 10 10 38-12 44Z" /><circle cx="22" cy="26" r="3" /><circle cx="42" cy="26" r="3" /><circle cx="32" cy="32" r="3" /></>,
   drop: <path d="M32 8c10 14 16 22 16 31a16 16 0 0 1-32 0c0-9 6-17 16-31Z" />,
+  set: <><path d="M12 8c2 20 12 30 20 30S50 28 52 8" strokeDasharray="1 6" strokeWidth="5" /><circle cx="18" cy="52" r="5" /><circle cx="46" cy="52" r="5" /></>,
+  brooch: <><circle cx="32" cy="32" r="9" />{ring(32, 32, 19, 19, 0, 324, 10, 4)}</>,
+  gem: <path d="M18 12h28l12 14-26 28L6 26Zm-12 14h52M24 26l8 28 8-28-8-14Z" />,
+  combo: <><rect x="8" y="22" width="48" height="32" rx="4" /><path d="M8 34h48M32 22v32M32 22c-14 0-14-14-6-14 6 0 6 14 6 14s0-14 6-14c8 0 8 14-6 14Z" /></>,
+  bali: <><path d="M46 14a22 22 0 1 0 4 28" /><circle cx="50" cy="28" r="5" /></>,
+  chand: <><path d="M10 22a22 22 0 0 0 44 0 26 26 0 0 1-44 0Z" />{ring(32, 28, 20, 22, 30, 150, 5, 3)}</>,
+  jhumka: <><circle cx="32" cy="12" r="5" /><path d="M14 42c0-14 8-22 18-22s18 8 18 22Z" />{ring(32, 50, 16, 0.1, 180, 0, 5, 3)}</>,
+  heart: <path d="M32 54C6 36 8 14 21 14c6 0 9 4 11 8 2-4 5-8 11-8 13 0 15 22-11 40Z" />,
+  bow: <><path d="M28 30C18 16 8 16 8 30s10 14 20 6M36 30c10-14 20-14 20 0s-10 14-20 6M29 38l-9 16M35 38l9 16" /><circle cx="32" cy="33" r="5" /></>,
+  star: <path d="m32 8 7 16 17 2-13 12 4 18-15-9-15 9 4-18L8 26l17-2Z" />,
+  choker: <>{ring(32, 16, 24, 26, 10, 170, 13)}{ring(32, 16, 17, 18, 15, 165, 9, 2.6)}</>,
+  rani: <>{ring(32, 6, 20, 40, 0, 180, 17, 2.6)}<circle cx="32" cy="55" r="6" /></>,
+  tangled: <path d="M8 24c16-20 32 28 48 6M8 38c16-20 32 28 48 6M8 52c16-20 32 20 48-4" />,
+  charms: <><path d="M8 14c8 16 40 16 48 0M18 24v8M32 27v10M46 24v8" /><circle cx="18" cy="37" r="5" /><circle cx="32" cy="42" r="5" /><circle cx="46" cy="37" r="5" /></>,
   other: <path d="M20 32h.1M32 32h.1M44 32h.1" strokeWidth="7" />,
   // app
   camera: <><path d="M6 20h13l5-8h16l5 8h13v32H6Z" /><circle cx="32" cy="35" r="10" /></>,
@@ -51,5 +65,5 @@ export function Icon({ name, size = 28, style }: { name: string | null; size?: n
   );
 }
 
-export const PIECE_ICONS = ["tops", "mala1", "mala2", "mala3", "ring", "bracelet", "bangle", "locket", "chain", "mangalsutra", "cufflinks", "other"];
-export const SHELF_ICONS = ["plain", "butterfly", "flower", "leaf", "peacock", "drop", "other"];
+export const PIECE_ICONS = ["tops", "mala1", "set", "bracelet", "ring", "bangle", "locket", "cufflinks", "brooch", "gem", "combo", "chain", "mangalsutra", "other"];
+export const SHELF_ICONS = ["tops", "drop", "flower", "plain", "gem", "bali", "chand", "heart", "butterfly", "leaf", "peacock", "jhumka", "bow", "star", "mala1", "mala2", "mala3", "choker", "rani", "chain", "locket", "tangled", "charms", "other"];

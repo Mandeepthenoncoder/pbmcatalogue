@@ -98,8 +98,25 @@ legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
 .qr svg { display: block; width: 100%; height: 100%; }
 .code { font-size: 30px; font-weight: 600; text-align: center; letter-spacing: .02em; }
 b.code { font-size: 22px; }
+.code span { display: block; }
+.close { color: var(--accent); }
+.quick { display: flex; gap: 8px; margin-top: 8px; }
+.quick input[type="color"] { width: 64px; flex: none; }
 .strip { display: flex; gap: 10px; overflow-x: auto; padding: 8px 2px; }
 .strip figure { width: 92px; flex: none; font-size: 14px; }
+
+.camera { position: fixed; inset: 0; z-index: 40; background: #17131a; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); overflow: hidden; }
+.camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.camera > :not(video) { position: relative; }
+.camera p { z-index: 1; font-size: 20px; font-weight: 600; text-align: center; text-shadow: 0 1px 6px #000; max-width: 24ch; }
+.guide { width: min(84vw, 56vh); aspect-ratio: 1; border: 4px solid #fff; border-radius: 22px; box-shadow: 0 0 0 100vmax #17131a99; overflow: hidden; }
+.guide canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.zoom, .controls-bar { z-index: 1; }
+.zoom { width: min(84vw, 360px); }
+.zoom input { padding: 0; min-height: 44px; accent-color: #fff; background: none; border: 0; }
+.controls-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; width: 100%; max-width: 440px; }
+.controls-bar .quiet { background: #17131acc; color: #fff; }
+.shoot { width: 88px; height: 88px; border-radius: 50%; padding: 0; border: 5px solid #fff; background: var(--accent); color: #fff; }
 
 .wide { max-width: 1120px; margin: 0 auto; padding: 20px 16px 32px; display: grid; gap: 18px; }
 .wide > p { max-width: 70ch; }
@@ -153,6 +170,7 @@ dd { font-weight: 500; }
 .label { display: flex; align-items: center; justify-content: space-between; gap: 1mm; padding: 1.2mm 1.5mm; outline: 1px dashed var(--line); overflow: hidden; background: #fff; color: #000; line-height: 1; }
 .label > span { flex: none; }
 .label b { flex: 1; text-align: center; white-space: nowrap; }
+.label b span { display: block; line-height: 1.15; }
 @media print { .controls { display: none; } .labels { padding: 0; } .sheets { display: block; } .label { outline: 0; } .label + .label { break-before: page; } }
 
 @media (max-width: 759px) {

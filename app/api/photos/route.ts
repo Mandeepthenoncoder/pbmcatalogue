@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import jsQR from "jsqr";
-import { fingerprint } from "@/lib/fingerprint";
+import { fingerprint, toSquare } from "@/lib/fingerprint";
 import { fail, signedIn } from "@/lib/server";
 import { savePhoto } from "@/lib/storage";
 
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
 
   let full: Buffer;
   try {
-    full = await sharp(raw).rotate().resize(1280, 1280, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+    full = await toSquare(raw);
   } catch {
     return fail(400, "NOT_A_PHOTO");
   }
@@ -33,11 +33,12 @@ export async function POST(request: Request) {
     }
   }
 
-  const { model, embedding, piece } = await fingerprint(full);
+  const { model, embedding } = await fingerprint(full);
   const vector = JSON.stringify(embedding.map((v) => Number(v.toFixed(6))));
   const { data: near, error } = await me.db.rpc("match_photo", { p_embedding: vector, p_model: model, p_limit: save ? 3 : 9 });
   if (error) return fail(500, "SEARCH_FAILED");
-  const matches = near as { type_id: number }[];
+  // Below this it is clearly another piece: showing it would only confuse.
+  const matches = (near as { type_id: number; likeness: number }[]).filter((m) => m.likeness >= 0.4);
   const { data: items } = matches.length
     ? await me.db.from("catalogue").select("*").in("id", matches.map((m) => m.type_id))
     : { data: [] };
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
   if (!save) return Response.json({ matches: found });
 
   const id = crypto.randomUUID();
-  const small = await sharp(piece).jpeg({ quality: 80 }).toBuffer();
+  const small = await sharp(full).resize(440, 440).jpeg({ quality: 78 }).toBuffer();
   await Promise.all([savePhoto(id, "full", full), savePhoto(id, "small", small)]);
   const added = await me.db.from("photos").insert({ id, model, embedding: vector });
   if (added.error) return fail(500, "SAVE_FAILED");

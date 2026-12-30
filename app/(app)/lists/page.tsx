@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { must, useApp } from "@/components/app";
 import { Icon, PIECE_ICONS, SHELF_ICONS } from "@/components/icon";
+import { freePrefix } from "@/components/parts";
 import { backend } from "@/lib/backend";
 import type { Kind } from "@/lib/types";
 
@@ -28,7 +29,7 @@ export default function Lists() {
     <main className="wide">
       <h1>Lists</h1>
       <div className="scroller">{TABS.map(([k, name]) => <button key={k} className="chip" aria-pressed={tab === k} onClick={() => { setTab(k); setIcon(null); setNote(""); }}>{name}</button>)}</div>
-      {tab === "shelf" && <p className="soft">New designs are numbered by the app: Butterfly 1, Butterfly 2. The letters start the QR code.</p>}
+      {tab === "shelf" && <p className="soft">New designs are numbered by the app: Butterfly 1, Butterfly 2. The app also picks the letters that start the QR code.</p>}
 
       <form className="adder" key={tab} onSubmit={async (e) => {
         e.preventDefault();
@@ -37,17 +38,16 @@ export default function Lists() {
           ? backend().from("vendors").insert({ code: get("code")!.toUpperCase(), name: get("name") })
           : backend().from("options").insert({
               kind: tab, label_en: get("en"),
-              ...(icons ? { icon: icon ?? "other" } : {}), ...(tab === "colour" ? { hex: get("hex") } : {}), ...(tab === "shelf" ? { prefix: get("prefix")!.toUpperCase() } : {}),
+              ...(icons ? { icon: icon ?? "other" } : {}), ...(tab === "colour" ? { hex: get("hex") } : {}), ...(tab === "shelf" ? { prefix: freePrefix(get("en")!, options.map((o) => o.prefix)) } : {}),
             }));
         if (ok) { form.reset(); setIcon(null); }
       }}>
         {tab === "vendor" ? (
-          <><label>Short name<input name="code" required maxLength={6} pattern="[A-Za-z0-9]{1,6}" placeholder="HM" /></label><label>Full name<input name="name" required maxLength={120} /></label></>
+          <><label>Short name<input name="code" required maxLength={6} pattern="[A-Za-z0-9]{1,6}" /></label><label>Full name<input name="name" required maxLength={120} /></label></>
         ) : (
           <>
             <label>Name<input name="en" required maxLength={60} /></label>
             {tab === "colour" && <label>Colour<input name="hex" type="color" defaultValue="#f3c3a5" /></label>}
-            {tab === "shelf" && <label>Code letters<input name="prefix" required maxLength={3} pattern="[A-Za-z]{1,3}" placeholder="B" /></label>}
           </>
         )}
         {icons && <div className="tiles icons" role="group" aria-label="Picture">{icons.map((n) => <button key={n} type="button" className="tile" aria-label={n} aria-pressed={(icon ?? "other") === n} onClick={() => setIcon(n)}><Icon name={n} size={34} /></button>)}</div>}

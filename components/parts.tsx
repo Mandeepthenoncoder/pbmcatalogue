@@ -1,24 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { photoUrl, rupees } from "@/lib/photo";
-import type { Facts, Item, Kind, Water } from "@/lib/types";
-import { useApp } from "./app";
+import type { Facts, Item, Kind, Option, Water } from "@/lib/types";
+import { backend } from "@/lib/backend";
+import { must, useApp } from "./app";
+import { Camera } from "./camera";
 import { Icon } from "./icon";
 
-/** Opens the camera on a phone, or a file picker on a computer. */
+/** A button that opens the camera with the square guide. */
 export function PhotoButton({ onPhoto, busy, className, children }: { onPhoto: (f: File) => void; busy?: boolean; className?: string; children: React.ReactNode }) {
-  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={className} disabled={busy} onClick={() => input.current?.click()}>{busy ? <span className="spin" /> : children}</button>
-      <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => {
-        const file = e.target.files?.[0];
-        e.target.value = "";
-        if (file) onPhoto(file);
-      }} />
+      <button type="button" className={className} disabled={busy} onClick={() => setOpen(true)}>{busy ? <span className="spin" /> : children}</button>
+      {open && createPortal(<Camera onClose={() => setOpen(false)} onPhoto={(f) => { setOpen(false); onPhoto(f); }} />, document.body)}
     </>
   );
 }
@@ -47,6 +46,9 @@ export function PieceCard({ item, photo, onClick }: { item: Item; photo?: string
   );
 }
 
+/** What the QR holds: our code, then the number from the card if there is one. */
+export const qrText = (code: string, itemNo?: string | null) => (itemNo ? `${code} ${itemNo}` : code);
+
 export function Qr({ code, size }: { code: string; size?: number }) {
   const [svg, setSvg] = useState("");
   useEffect(() => { QRCode.toString(code, { type: "svg", margin: 0, errorCorrectionLevel: "M" }).then(setSvg); }, [code]);
@@ -55,32 +57,89 @@ export function Qr({ code, size }: { code: string; size?: number }) {
 
 const SIZES = [4, 5, 6, 7, 8, 9, 10];
 
+/** Free letters for a new design's QR codes, taken from its name: Mango becomes M, or MA, or MN. */
+export function freePrefix(name: string, used: (string | null)[]) {
+  const l = name.toUpperCase().replace(/[^A-Z]/g, "") || "X", abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const tries = [l[0], ...[...l.slice(1)].map((c) => l[0] + c), ...[...abc].map((c) => l[0] + c), ...[...abc].flatMap((a) => [...abc].map((b) => l[0] + a + b))];
+  return tries.find((p) => !used.includes(p))!;
+}
+
+/** The admin adds a missing word right where it is missing, and it is chosen at once. */
+function QuickAdd({ kind, piece, onDone }: { kind: Kind; piece: number | null; onDone: (id: number | null) => void }) {
+  const { t, options, reload, problem } = useApp();
+  const [name, setName] = useState("");
+  const [hex, setHex] = useState("#f3c3a5");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const label_en = name.trim();
+    if (!label_en) return;
+    setBusy(true);
+    try {
+      const known = options.find((o) => o.kind === kind && o.label_en.toLowerCase() === label_en.toLowerCase());
+      let id = known?.id;
+      if (known && !known.active) must(await backend().from("options").update({ active: true }).eq("id", known.id));
+      if (!known) {
+        const row = must(await backend().from("options").insert({
+          kind, label_en, sort: 90, ...(kind === "colour" ? { hex } : {}),
+          ...(kind === "shelf" ? { prefix: freePrefix(label_en, options.map((o) => o.prefix)), piece_ids: piece ? [piece] : null } : {}),
+        }).select("id").single()) as { id: number };
+        id = row.id;
+      }
+      await reload();
+      onDone(id!);
+    } catch (error) { problem(error); setBusy(false); }
+  };
+  return (
+    <div className="quick">
+      <input autoFocus aria-label={t("newName")} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void save(); } }} />
+      {kind === "colour" && <input type="color" aria-label={t("colour")} value={hex} onChange={(e) => setHex(e.target.value)} />}
+      <button type="button" className="solid" disabled={busy || !name.trim()} onClick={save}>{busy ? <span className="spin" /> : t("add")}</button>
+    </div>
+  );
+}
+
+/** The number written on the piece's card, such as 250/350. */
+export function CardNumber({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useApp();
+  return <label className="cardno">{t("cardNumber")}<input value={value} maxLength={20} autoCapitalize="characters" autoComplete="off" onChange={(e) => onChange(e.target.value.replace(/[^A-Za-z0-9/.+-]/g, "").replace(/^[^A-Za-z0-9]+/, ""))} /></label>;
+}
+
 /** The picture tiles for what makes a piece different. Used by the cataloger and by the approver's Fix. */
 export function FactPicker({ facts, water, set, only }: { facts: Facts; water: Water; set: (f: Facts) => void; only?: (keyof Facts)[] }) {
-  const { of, label, t } = useApp();
+  const { of, label, t, me } = useApp();
   const [open, setOpen] = useState<Partial<Record<Kind, boolean>>>({});
+  const [adding, setAdding] = useState<Kind | null>(null);
   const [anySize, setAnySize] = useState(facts.size != null && !SIZES.includes(facts.size));
-  const base = useId();
   const show = (k: keyof Facts) => !only || only.includes(k);
+  const boss = me.role === "admin";
   const rows: [Kind, string][] = [["piece", t("piece")], ["shelf", t("design")], ["pearl", t("pearl")], ["colour", t("colour")], ["shape", t("shape")]];
+  const fits = (o: Option, piece: number | null) => o.kind !== "shelf" || !piece || !o.piece_ids || o.piece_ids.includes(piece);
+  const choose = (kind: Kind, o: Option) => {
+    // A design that this piece never has is cleared, so nobody saves "2 line" earrings.
+    const shelf = kind === "piece" ? of("shelf").find((x) => x.id === facts.shelf) : undefined;
+    set({ ...facts, [kind]: o.id, ...(shelf && !fits(shelf, o.id) ? { shelf: null } : {}) });
+    setAdding(boss && kind === "shelf" && o.label_en === "Other" ? "shelf" : null);
+  };
   return (
     <div className="facts">
       {rows.filter(([k]) => show(k) && (k !== "pearl" || water === "salt")).map(([kind, title]) => {
-        const all = of(kind), chosen = facts[kind], limit = kind === "piece" || kind === "shelf" ? 7 : 8;
+        const all = of(kind).filter((o) => fits(o, facts.piece) || o.id === facts[kind]), chosen = facts[kind], limit = 7;
         const first = all.slice(0, limit);
-        const visible = open[kind] || all.length <= limit + 1 ? all : chosen && !first.some((o) => o.id === chosen) ? [...first.slice(0, -1), all.find((o) => o.id === chosen)!].filter(Boolean) : first;
+        const visible = open[kind] || all.length <= limit + 1 ? all : chosen && !first.some((o) => o.id === chosen) ? [...first.slice(0, -1), ...all.filter((o) => o.id === chosen)] : first;
         return (
           <fieldset key={kind}>
-            <legend id={`${base}-${kind}`}>{title}</legend>
+            <legend>{title}</legend>
             <div className="tiles">
               {visible.map((o) => (
-                <button key={o.id} type="button" className="tile" aria-pressed={chosen === o.id} onClick={() => set({ ...facts, [kind]: o.id })}>
+                <button key={o.id} type="button" className="tile" aria-pressed={chosen === o.id} onClick={() => choose(kind, o)}>
                   {o.hex ? <span className="pearl" style={{ "--c": o.hex } as React.CSSProperties} /> : o.icon ? <Icon name={o.icon} size={40} /> : null}
                   {label(o.id)}
                 </button>
               ))}
               {visible.length < all.length && <button type="button" className="tile dashed" onClick={() => setOpen({ ...open, [kind]: true })}>{t("more")}</button>}
+              {boss && <button type="button" className="tile dashed" aria-expanded={adding === kind} onClick={() => setAdding(adding === kind ? null : kind)}><Icon name="plus" size={24} />{t("add")}</button>}
             </div>
+            {boss && adding === kind && <QuickAdd kind={kind} piece={facts.piece} onDone={(id) => { setAdding(null); if (id) { setOpen({ ...open, [kind]: true }); set({ ...facts, [kind]: id }); } }} />}
           </fieldset>
         );
       })}

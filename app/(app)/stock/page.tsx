@@ -21,8 +21,8 @@ export default function Stock() {
     const timer = setTimeout(async () => {
       try {
         let ask = backend().from("catalogue").select("*", { count: "exact" }).eq("live", true).order("id", { ascending: false }).range(0, pages * PAGE - 1);
-        const find = text.replace(/[^\p{L}\p{M}\p{N} -]/gu, "").trim();
-        if (find) ask = ask.or(`code.ilike.%${find}%,name.ilike.%${find}%`);
+        const find = text.replace(/[^\p{L}\p{M}\p{N} /-]/gu, "").trim();
+        if (find) ask = ask.or(`code.ilike.%${find}%,name.ilike.%${find}%,item_no.ilike.%${find}%`);
         if (piece) ask = ask.eq("piece_id", piece);
         const answer = await ask;
         if (live) { setItems(must(answer) as Item[]); setTotal(answer.count ?? 0); }

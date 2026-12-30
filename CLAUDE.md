@@ -5,7 +5,8 @@ Read README.md first. The owner is not technical: use plain words, and keep ever
 - Hosting and backend: AWS Amplify Gen 3, Region ap-south-1. `aws amplifygen3 deploy` goes to `preview`. Production only after the owner says yes.
 - English only: the owner asked for no Hindi or Telugu. The old language columns in the database are unused.
 - First version has no Gold category and no tag colour coding.
-- Photo matching uses the outline method until Amazon Bedrock is allowed in the AWS project. When it is, connect it and redo the fingerprints of saved photos before anyone relies on matching.
+- Photo matching is DINOv2 inside the app. Pieces are photographed in the hand on small white cards at a busy counter, so the square camera guide matters: do not go back to a plain file input.
+- Never import website products: the app is for the offline shop. The website is only a source for categories.
 
 <!-- BEGIN AWS Agent Toolkit rules -->
 # AWS Guidance for the new AWS experience

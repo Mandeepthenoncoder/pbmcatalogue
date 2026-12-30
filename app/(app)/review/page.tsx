@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { must, useApp } from "@/components/app";
 import { Icon } from "@/components/icon";
-import { FactPicker, factsReady, Photo, Stepper } from "@/components/parts";
+import { CardNumber, FactPicker, factsReady, Photo, Stepper } from "@/components/parts";
 import { backend } from "@/lib/backend";
 import type { Bag, Entry, Facts, Item, Match } from "@/lib/types";
 
@@ -40,12 +40,12 @@ export default function Review() {
           {list.map((r) => (
             <button key={r.id} aria-current={r.id === entry.id} onClick={() => setCurrent(r.id)}>
               <Photo id={r.photo_id} alt="" />
-              <span><b>{label(r.item.piece_id)}</b><br />{r.qty} {t("pieces")}<br /><span className="soft">{vendors.find((v) => v.id === r.bag.vendor_id)?.code}</span></span>
+              <span><b>{label(r.item.piece_id)}</b><br />{r.qty} {t(r.qty === 1 ? "onePiece" : "pieces")}<br /><span className="soft">{vendors.find((v) => v.id === r.bag.vendor_id)?.code}</span></span>
             </button>
           ))}
         </div>
       </aside>
-      <One key={`${entry.id}-${entry.type_id}-${entry.qty}`} entry={entry} reload={load} />
+      <One key={`${entry.id}-${entry.type_id}-${entry.qty}-${entry.item_no}`} entry={entry} reload={load} />
     </main>
   );
 }
@@ -61,6 +61,7 @@ function One({ entry, reload }: { entry: Waiting; reload: () => Promise<void> })
   const [fixing, setFixing] = useState(false);
   const [facts, setFacts] = useState(own);
   const [qty, setQty] = useState(entry.qty);
+  const [itemNo, setItemNo] = useState(entry.item_no ?? "");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -85,12 +86,12 @@ function One({ entry, reload }: { entry: Waiting; reload: () => Promise<void> })
   const rpc = (name: string, args: Record<string, unknown>) => backend().rpc(name, { p_entry: entry.id, ...args });
   const fix = (f: Facts, design: number | null) => rpc("fix_entry", {
     p_qty: Math.max(1, qty), p_pearl: item.water === "salt" ? f.pearl : null, p_colour: f.colour, p_shape: f.shape, p_size: f.size,
-    p_design: design, p_shelf: design ? null : f.shelf, p_piece: design ? null : f.piece,
+    p_design: design, p_shelf: design ? null : f.shelf, p_piece: design ? null : f.piece, p_item_no: itemNo || null,
   });
 
   const same = entry.kind === "same";
   const old = same ? { photo: item.photo_id, item } : near?.[shown] ? { photo: near[shown].photo_id, item: near[shown].item } : null;
-  const words = [label(item.piece_id), t(item.water), label(item.pearl_id), label(item.colour_id), label(item.shape_id), `${Number(item.size_mm)} mm`, `${entry.qty} ${t("pieces")}`].filter(Boolean);
+  const words = [label(item.piece_id), t(item.water), label(item.pearl_id), label(item.colour_id), label(item.shape_id), `${Number(item.size_mm)} mm`, `${entry.qty} ${t(entry.qty === 1 ? "onePiece" : "pieces")}`, entry.item_no ? `No. ${entry.item_no}` : ""].filter(Boolean);
   const amount = price.trim() === "" ? null : Number(price);
 
   return (
@@ -106,9 +107,10 @@ function One({ entry, reload }: { entry: Waiting; reload: () => Promise<void> })
       {fixing ? (
         <>
           <Stepper value={qty} onChange={setQty} name={t("howMany")} />
+          <CardNumber value={itemNo} onChange={setItemNo} />
           <FactPicker facts={facts} water={item.water} set={setFacts} />
           <div className="actions">
-            <button onClick={() => { setFixing(false); setFacts(own); setQty(entry.qty); }}>{t("back")}</button>
+            <button onClick={() => { setFixing(false); setFacts(own); setQty(entry.qty); setItemNo(entry.item_no ?? ""); }}>{t("back")}</button>
             <button className="danger" disabled={busy} onClick={() => run(() => rpc("reject_entry", {}))}>{t("notOurs")}</button>
             <button className="solid" disabled={busy || qty < 1 || !factsReady(facts, item.water, true)} onClick={() => run(() => fix(facts, null))}>{t("save")}</button>
           </div>
