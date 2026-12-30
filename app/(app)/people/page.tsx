@@ -6,7 +6,7 @@ import { backend } from "@/lib/backend";
 import { call, json } from "@/lib/photo";
 import type { Me, Role } from "@/lib/types";
 
-const ROLES: [Role, string][] = [["cataloger", "Cataloger: adds pieces"], ["approver", "Approver: checks and prices"], ["admin", "Admin: everything"]];
+const ROLES: [Role, string][] = [["cataloger", "Cataloger: adds pieces"], ["approver", "Approver: checks pieces"], ["admin", "Admin: everything"]];
 const SAY: Record<string, string> = {
   LOGIN_TAKEN: "That sign-in name is already used.", PASSWORD_TOO_SHORT: "The password needs at least 8 characters.",
   BAD_REQUEST: "Sign-in name: letters, numbers, dot or dash, no spaces.", NOT_YOURSELF: "You cannot remove your own admin access.",

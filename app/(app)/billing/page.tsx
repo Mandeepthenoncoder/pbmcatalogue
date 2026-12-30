@@ -35,9 +35,9 @@ export default function Billing() {
           {!k.revoked_at && <button onClick={async () => { try { await call("/api/billing/keys", json("DELETE", { id: k.id })); await load(); } catch (error) { problem(error); } }}>Turn off</button>}</li>
       ))}</ul>
       <h2>Instructions for the billing software</h2>
-      <p>Send the key with every request, as <code>Authorization: Bearer KEY</code>. The QR on a tag holds our code and, after a space, the number from the card: <code>B3-A 250/350</code>. Send the part before the space.</p>
+      <p>Send the key with every request, as <code>Authorization: Bearer KEY</code>. The QR on a tag holds our code and, after a space, the code from the card: <code>B3-A 250/350</code>. Send the part before the space.</p>
       <h3>What is this tag?</h3>
-      <pre>{`GET ${site}/api/billing/items/B3-A\n\n{ "code": "B3-A", "name": "Butterfly 3", "piece": "Tops",\n  "colour": "White", "size_mm": 6, "price": 850, "stock": 13, "approved": true, ... }`}</pre>
+      <pre>{`GET ${site}/api/billing/items/B3-A\n\n{ "code": "B3-A", "name": "Butterfly 3", "piece": "Tops",\n  "colour": "White", "size_mm": 6, "item_no": "250/350", "stock": 13, "approved": true, ... }`}</pre>
       <h3>A piece was sold, or came back</h3>
       <pre>{`POST ${site}/api/billing/moves\n{ "code": "B3-A", "qty": 1, "bill_no": "INV-1042", "reason": "sale" }\n\n{ "code": "B3-A", "stock": 12, "repeated": false }`}</pre>
       <p>Use <code>&quot;reason&quot;: &quot;return&quot;</code> when a piece comes back. Sending the same bill number, code and reason twice counts once. Send one line for each code on a bill, with the total quantity.</p>

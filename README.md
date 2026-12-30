@@ -5,13 +5,13 @@ Catalogue, stock and QR tags. Works on phone, iPad and computer.
 **How pieces are organised**
 
 1. **Design**: what it looks like, such as Butterfly 3. The app gives the number.
-2. **Type**: pearl, colour, shape and size under a design. Each type has one QR code, such as `B3-A`, followed by the number on the vendor's card if there is one: `B3-A 250/350`.
+2. **Type**: pearl, colour, shape and size under a design. Several colours can be added in one go, each with its own count. Each type has one QR code, such as `B3-A`, followed by the shop's own code from the card: `B3-A 250/350`.
 3. **Bag**: which vendor sent it and how many. The same piece from another vendor only adds stock.
 
 **Who does what**
 
 - **Cataloger**: photo, "do we have this?", how many, tag.
-- **Approver**: checks one piece at a time, fixes it, sets the price. Nothing reaches stock or billing before this.
+- **Approver**: checks one piece at a time and fixes it. Nothing reaches stock or billing before this.
 - **Admin**: also lists, vendors, people, stock corrections and the billing connection.
 
 ## Run it on a computer

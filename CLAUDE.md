@@ -3,6 +3,7 @@
 Read README.md first. The owner is not technical: use plain words, and keep every cataloger screen to one question with pictures.
 
 - Hosting and backend: AWS Amplify Gen 3, Region ap-south-1. `aws amplifygen3 deploy` goes to `preview`. Production only after the owner says yes.
+- No selling price anywhere: the code written on the card (250/350) is the shop's own code and staff know the price from it. The old price column in the database is unused.
 - English only: the owner asked for no Hindi or Telugu. The old language columns in the database are unused.
 - First version has no Gold category and no tag colour coding.
 - Photo matching is DINOv2 inside the app. Pieces are photographed in the hand on small white cards at a busy counter, so the square camera guide matters: do not go back to a plain file input.

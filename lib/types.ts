@@ -11,7 +11,7 @@ export type Option = {
 export type Item = {
   id: number; code: string; design_id: number; shelf_id: number; number: number; piece_id: number; name: string;
   water: Water; pearl_id: number | null; colour_id: number; shape_id: number; size_mm: number;
-  price: number | null; live: boolean; stock: number; photo_id: string | null; vendors: string[]; created_at: string; item_no: string | null;
+  live: boolean; stock: number; photo_id: string | null; vendors: string[]; created_at: string; item_no: string | null;
 };
 export type Match = { type_id: number; design_id: number; photo_id: string; likeness: number; item: Item };
 export type Bag = { id: number; vendor_id: number; water: Water; opened_at: string };

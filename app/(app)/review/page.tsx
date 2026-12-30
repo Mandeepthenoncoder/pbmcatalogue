@@ -56,28 +56,33 @@ function One({ entry, reload, onDone }: { entry: Waiting; reload: () => Promise<
   const { item } = entry;
   const name = `${label(item.shelf_id)} ${item.number}`;
   const own: Facts = { piece: item.piece_id, shelf: item.shelf_id, pearl: item.pearl_id, colour: item.colour_id, shape: item.shape_id, size: Number(item.size_mm) };
-  const [price, setPrice] = useState(item.price == null ? "" : String(Number(item.price)));
   const [fixing, setFixing] = useState(false);
   const [facts, setFacts] = useState(own);
   const [qty, setQty] = useState(entry.qty);
   const [itemNo, setItemNo] = useState(entry.item_no ?? "");
   const [busy, setBusy] = useState(false);
 
-  const run = async (rpc: string, args: Record<string, unknown>, done = "") => {
+  const code = itemNo.replace(/[^A-Za-z0-9]+$/, "");
+  const call = async (rpc: string, args: Record<string, unknown> = {}) => must(await backend().rpc(rpc, { p_entry: entry.id, ...args }));
+  const saveFix = (f: Facts) => call("fix_entry", {
+    p_qty: Math.max(1, qty), p_pearl: item.water === "salt" ? f.pearl : null, p_colour: f.colour, p_shape: f.shape, p_size: f.size,
+    p_shelf: f.shelf, p_piece: f.piece, p_item_no: code || null,
+  });
+  const run = async (work: () => Promise<unknown>, done = "") => {
     setBusy(true);
-    try { must(await backend().rpc(rpc, { p_entry: entry.id, ...args })); onDone(done); } catch (error) { problem(error); }
+    try { await work(); onDone(done); } catch (error) { problem(error); }
     await reload();
     setBusy(false);
   };
 
   const same = entry.kind === "same";
-  const words = [label(item.piece_id), t(item.water), label(item.pearl_id), label(item.colour_id), label(item.shape_id), `${Number(item.size_mm)} mm`, `${entry.qty} ${t(entry.qty === 1 ? "onePiece" : "pieces")}`, entry.item_no ? `No. ${entry.item_no}` : ""].filter(Boolean);
+  const words = [label(item.piece_id), t(item.water), label(item.pearl_id), label(item.colour_id), label(item.shape_id), `${Number(item.size_mm)} mm`, `${entry.qty} ${t(entry.qty === 1 ? "onePiece" : "pieces")}`].filter(Boolean);
 
   return (
     <section className="one">
       <Photo id={entry.photo_id} alt="" full />
       <div className="stack">
-        <div><h2>{name}</h2><p className="soft">{item.code}{same && item.live ? ` · ${item.stock} ${t("inStock")}` : ""}</p></div>
+        <div><h2>{name}, {label(item.colour_id)}</h2><p className="soft">{item.code}{same && item.live ? ` · ${item.stock} ${t("inStock")}` : ""}</p></div>
         {fixing ? (
           <>
             <Stepper value={qty} onChange={setQty} name={t("howMany")} />
@@ -85,20 +90,17 @@ function One({ entry, reload, onDone }: { entry: Waiting; reload: () => Promise<
             <FactPicker facts={facts} water={item.water} set={setFacts} />
             <div className="actions">
               <button onClick={() => { setFixing(false); setFacts(own); setQty(entry.qty); setItemNo(entry.item_no ?? ""); }}>{t("back")}</button>
-              <button className="danger" disabled={busy} onClick={() => run("reject_entry", {}, `${name}: ${t("rejected")}`)}>{t("notOurs")}</button>
-              <button className="solid" disabled={busy || qty < 1 || !factsReady(facts, item.water, true)} onClick={() => run("fix_entry", {
-                p_qty: Math.max(1, qty), p_pearl: item.water === "salt" ? facts.pearl : null, p_colour: facts.colour, p_shape: facts.shape, p_size: facts.size,
-                p_shelf: facts.shelf, p_piece: facts.piece, p_item_no: itemNo || null,
-              })}>{t("save")}</button>
+              <button className="danger" disabled={busy} onClick={() => run(() => call("reject_entry"), `${name}: ${t("rejected")}`)}>{t("notOurs")}</button>
+              <button className="solid" disabled={busy || qty < 1 || !factsReady(facts, item.water, true)} onClick={() => run(() => saveFix(facts))}>{t("save")}</button>
             </div>
           </>
         ) : (
           <>
-            <label className="price">{t("price")} ₹<input inputMode="decimal" value={price} onChange={(e) => /^\d*\.?\d{0,2}$/.test(e.target.value) && setPrice(e.target.value)} /></label>
+            <CardNumber value={itemNo} onChange={setItemNo} />
             <button className="words" onClick={() => setFixing(true)} aria-label={`${t("fix")}: ${words.join(", ")}`}>{words.map((w) => <span key={w} className="chip">{w}</span>)}</button>
             <div className="actions">
               <button disabled={busy} onClick={() => setFixing(true)}>{t("fix")}</button>
-              <button className="solid" disabled={busy} onClick={() => run("approve_entry", { p_price: price.trim() === "" ? null : Number(price) }, `${name}: ${t("addedToStock")}`)}><Icon name="tick" size={22} />{t("okAdd")}</button>
+              <button className="solid" disabled={busy} onClick={() => run(async () => { if (code !== (entry.item_no ?? "")) await saveFix(own); await call("approve_entry"); }, `${name}: ${t("addedToStock")}`)}><Icon name="tick" size={22} />{t("okAdd")}</button>
             </div>
           </>
         )}

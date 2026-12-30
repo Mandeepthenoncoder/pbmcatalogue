@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
-import { photoUrl, rupees } from "@/lib/photo";
+import { photoUrl } from "@/lib/photo";
 import type { Facts, Item, Kind, Option, Water } from "@/lib/types";
 import { backend } from "@/lib/backend";
 import { must, useApp } from "./app";
@@ -41,13 +41,17 @@ export function PieceCard({ item, photo, onClick }: { item: Item; photo?: string
       {id ? <img src={photoUrl(id)} alt="" loading="lazy" /> : <span className="blank" />}
       <b>{label(item.shelf_id)} {item.number}</b>
       <span>{label(item.colour_id)}, {Number(item.size_mm)} mm</span>
-      <span className="row between"><span>{rupees(item.price) ?? t("noPrice")}</span><b className={item.stock > 0 ? "" : "bad"}>{item.stock}</b></span>
+      <span className="row between"><b>{item.item_no ?? item.code}</b><span className={item.stock > 0 ? "" : "bad"}>{item.stock} {t("inStock")}</span></span>
     </Link>
   );
 }
 
 /** What the QR holds: our code, then the number from the card if there is one. */
 export const qrText = (code: string, itemNo?: string | null) => (itemNo ? `${code} ${itemNo}` : code);
+
+/** Opens the tag printing page for one or more kinds of tag. */
+export const labelsLink = (tags: { code: string; no?: string | null; n: number }[]) =>
+  `/labels?tags=${encodeURIComponent(tags.map((x) => [x.code, x.no ?? "", Math.max(1, x.n)].join("~")).join(","))}`;
 
 export function Qr({ code, size }: { code: string; size?: number }) {
   const [svg, setSvg] = useState("");
@@ -105,7 +109,11 @@ export function CardNumber({ value, onChange }: { value: string; onChange: (v: s
 }
 
 /** The picture tiles for what makes a piece different. Used by the cataloger and by the approver's Fix. */
-export function FactPicker({ facts, water, set, only }: { facts: Facts; water: Water; set: (f: Facts) => void; only?: (keyof Facts)[] }) {
+export function FactPicker({ facts, water, set, only, colours, setColours }: {
+  facts: Facts; water: Water; set: (f: Facts) => void; only?: (keyof Facts)[];
+  /** With these, several colours can be chosen: one design often arrives in white, peach and lavender together. */
+  colours?: number[]; setColours?: (ids: number[]) => void;
+}) {
   const { of, label, t, me } = useApp();
   const [open, setOpen] = useState<Partial<Record<Kind, boolean>>>({});
   const [adding, setAdding] = useState<Kind | null>(null);
@@ -114,7 +122,10 @@ export function FactPicker({ facts, water, set, only }: { facts: Facts; water: W
   const boss = me.role === "admin";
   const rows: [Kind, string][] = [["piece", t("piece")], ["shelf", t("design")], ["pearl", t("pearl")], ["colour", t("colour")], ["shape", t("shape")]];
   const fits = (o: Option, piece: number | null) => o.kind !== "shelf" || !piece || !o.piece_ids || o.piece_ids.includes(piece);
+  const many = (kind: Kind) => (kind === "colour" && setColours ? colours ?? [] : null);
   const choose = (kind: Kind, o: Option) => {
+    const picked = many(kind);
+    if (picked) return setColours!(picked.includes(o.id) ? picked.filter((id) => id !== o.id) : [...picked, o.id]);
     // A design that this piece never has is cleared, so nobody saves "2 line" earrings.
     const shelf = kind === "piece" ? of("shelf").find((x) => x.id === facts.shelf) : undefined;
     set({ ...facts, [kind]: o.id, ...(shelf && !fits(shelf, o.id) ? { shelf: null } : {}) });
@@ -128,10 +139,10 @@ export function FactPicker({ facts, water, set, only }: { facts: Facts; water: W
         const visible = open[kind] || all.length <= limit + 1 ? all : chosen && !first.some((o) => o.id === chosen) ? [...first.slice(0, -1), ...all.filter((o) => o.id === chosen)] : first;
         return (
           <fieldset key={kind}>
-            <legend>{title}</legend>
+            <legend>{title}{many(kind) && <span className="soft"> · {t("allYouHave")}</span>}</legend>
             <div className="tiles">
               {visible.map((o) => (
-                <button key={o.id} type="button" className="tile" aria-pressed={chosen === o.id} onClick={() => choose(kind, o)}>
+                <button key={o.id} type="button" className="tile" aria-pressed={many(kind)?.includes(o.id) ?? chosen === o.id} onClick={() => choose(kind, o)}>
                   {o.hex ? <span className="pearl" style={{ "--c": o.hex } as React.CSSProperties} /> : o.icon ? <Icon name={o.icon} size={40} /> : null}
                   {label(o.id)}
                 </button>
@@ -139,7 +150,7 @@ export function FactPicker({ facts, water, set, only }: { facts: Facts; water: W
               {visible.length < all.length && <button type="button" className="tile dashed" onClick={() => setOpen({ ...open, [kind]: true })}>{t("more")}</button>}
               {boss && <button type="button" className="tile dashed" aria-expanded={adding === kind} onClick={() => setAdding(adding === kind ? null : kind)}><Icon name="plus" size={24} />{t("add")}</button>}
             </div>
-            {boss && adding === kind && <QuickAdd kind={kind} piece={facts.piece} onDone={(id) => { setAdding(null); if (id) { setOpen({ ...open, [kind]: true }); set({ ...facts, [kind]: id }); } }} />}
+            {boss && adding === kind && <QuickAdd kind={kind} piece={facts.piece} onDone={(id) => { setAdding(null); if (id) { setOpen({ ...open, [kind]: true }); if (many(kind)) setColours!([...many(kind)!, id]); else set({ ...facts, [kind]: id }); } }} />}
           </fieldset>
         );
       })}

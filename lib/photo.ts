@@ -1,4 +1,4 @@
-import type { Item, Match } from "./types";
+import type { Match } from "./types";
 
 export class Problem extends Error {}
 
@@ -24,4 +24,3 @@ export const addPhoto = (square: File) => call<{ id: string; matches: Match[] }>
 export const searchPhoto = (square: File) => call<{ code?: string; matches: Match[] }>("/api/photos?save=0", send(square));
 
 export const photoUrl = (id: string, size: "small" | "full" = "small") => `/api/photos/${id}?size=${size}`;
-export const rupees = (price: Item["price"]) => (price == null ? null : `₹${Number(price).toLocaleString("en-IN")}`);

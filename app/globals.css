@@ -77,6 +77,17 @@ label { display: grid; gap: 4px; font-weight: 500; font-size: 16px; }
 .thumb { width: 84px; flex: none; }
 .thumb.mine .photo { outline: 3px solid var(--accent); outline-offset: 2px; }
 .hero { width: 190px; margin: 0 auto; }
+.hero.small { width: 120px; }
+.each li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.each .grow > * { display: block; }
+.each .grow > .row { display: flex; gap: 8px; }
+.each .grow .pearl { width: 22px; height: 22px; }
+.each .qr { margin: 0; }
+.each .none > .pearl, .each .none > .grow { opacity: .5; }
+.each .stepper { grid-template-columns: 52px 56px 52px; gap: 4px; }
+.each .stepper button, .each .stepper input { min-height: 52px; }
+.each .stepper input { font-size: 26px; }
+legend .soft { font-weight: 400; }
 .match { justify-content: flex-start; text-align: left; padding: 10px; min-height: 0; font-weight: 400; }
 .match .grow > * { display: block; }
 .match .chip { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -98,7 +109,8 @@ legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
 .qr svg { display: block; width: 100%; height: 100%; }
 .code { font-size: 30px; font-weight: 600; text-align: center; letter-spacing: .02em; }
 b.code { font-size: 22px; }
-.code span { display: block; }
+.code span { display: block; font-size: 17px; font-weight: 500; color: var(--soft); }
+.cardno input { font-size: 22px; font-weight: 600; }
 .close { color: var(--accent); }
 .quick { display: flex; gap: 8px; margin-top: 8px; }
 .quick input[type="color"] { width: 64px; flex: none; }
@@ -132,7 +144,6 @@ b.code { font-size: 22px; }
 .one { display: grid; gap: 18px; align-items: start; }
 .one > .photo { max-height: 30dvh; object-fit: contain; }
 .words { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; border: 0; padding: 0; min-height: 44px; }
-.price { grid-template-columns: auto 1fr; align-items: center; gap: 10px; max-width: 340px; font-size: 18px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .actions button { flex: 1 1 140px; min-height: 60px; }
 
@@ -170,12 +181,17 @@ dd { font-weight: 500; }
 
 @media (max-width: 759px) {
   .page { padding-bottom: 78px; }
+  .one .cardno { grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
   .one .chip { min-height: 38px; padding: 6px 12px; font-size: 15px; }
   .one .actions { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); background: var(--page); padding: 10px 0; }
   .tabs { position: fixed; inset: auto 0 0; z-index: 10; background: var(--page); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .tabs a { flex: 1; flex-direction: column; gap: 1px; font-size: 13px; padding: 9px 0 8px; }
   .top .quiet span { display: none; }
   .top .quiet { padding: 0 12px; }
+}
+@media (max-width: 759px) and (max-height: 720px) {
+  .one > .photo { max-height: 22dvh; }
+  .one, .one .stack { gap: 10px; }
 }
 @media (min-width: 760px) {
   .tabs { gap: 28px; justify-content: center; border-bottom: 1px solid var(--line); }
