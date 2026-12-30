@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LANGUAGES } from "@/components/app";
@@ -42,6 +43,7 @@ export default function Login() {
         {problem && <p className="bad" role="alert">{say(lang, problem)}</p>}
         <button className="solid" disabled={busy}>{busy ? <span className="spin" /> : say(lang, "signIn")}</button>
       </form>
+      <Link className="soft" href="/reset">Admin: set or reset my password</Link>
     </main>
   );
 }

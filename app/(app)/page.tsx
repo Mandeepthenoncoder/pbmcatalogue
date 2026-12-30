@@ -10,7 +10,7 @@ import { addPhoto } from "@/lib/photo";
 import type { Bag, Entry, Facts, Match, Water } from "@/lib/types";
 
 type Step = "bag" | "photo" | "match" | "which" | "facts" | "count" | "tag";
-type Draft = { ref: string; photo: string; matches: Match[]; type: Match | null; design: Match | null };
+type Draft = { ref: string; photo: string; preview: string; matches: Match[]; type: Match | null; design: Match | null };
 type Done = { entry_id: number; code: string; name: string };
 const EMPTY: Facts = { piece: null, shelf: null, pearl: null, colour: null, shape: null, size: null };
 
@@ -44,7 +44,7 @@ export default function AddPieces() {
 
   const photo = (file: File) => run(async () => {
     const { id, matches } = await addPhoto(file);
-    setDraft({ ref: crypto.randomUUID(), photo: id, matches, type: null, design: null });
+    setDraft({ ref: crypto.randomUUID(), photo: id, preview: URL.createObjectURL(file), matches, type: null, design: null });
     setQty(1);
     if (matches.length) return setStep("match");
     setFacts(last.current);
@@ -101,7 +101,7 @@ export default function AddPieces() {
     return (
       <main className="flow">
         <Question title={t(picking ? "whichDesign" : "haveThis")} onBack={() => setStep(picking ? "match" : "photo")} />
-        <div className="row"><span className="thumb mine"><Photo id={draft!.photo} alt="" /></span><span className="soft">{t("yourPhoto")}</span></div>
+        <div className="row"><span className="thumb mine"><Mine src={draft!.preview} /></span><span className="soft">{t("yourPhoto")}</span></div>
         {draft!.matches.map((m) => (
           <button key={m.design_id} className="match" onClick={() => {
             if (picking) return otherColour(m);
@@ -124,7 +124,7 @@ export default function AddPieces() {
   if (step === "facts") return (
     <main className="flow">
       <Question title={t("isCorrect")} onBack={() => setStep(draft!.matches.length ? "match" : "photo")} />
-      {draft!.design && <div className="row"><span className="thumb mine"><Photo id={draft!.photo} alt="" /></span><b>{label(draft!.design.item.shelf_id)} {draft!.design.item.number}</b></div>}
+      {draft!.design && <div className="row"><span className="thumb mine"><Mine src={draft!.preview} /></span><b>{label(draft!.design.item.shelf_id)} {draft!.design.item.number}</b></div>}
       <FactPicker facts={facts} water={bag!.water} set={setFacts} only={draft!.design ? ["pearl", "colour", "shape", "size"] : undefined} />
       <button className="solid push stick" disabled={!factsReady(facts, bag!.water, !draft!.design)} onClick={() => setStep("count")}>{t("allCorrect")}</button>
     </main>
@@ -133,7 +133,7 @@ export default function AddPieces() {
   if (step === "count") return (
     <main className="flow">
       <Question title={t("howMany")} onBack={() => setStep(draft!.type ? "match" : "facts")} />
-      <span className="hero"><Photo id={draft!.photo} alt="" /></span>
+      <span className="hero"><Mine src={draft!.preview} /></span>
       <Stepper value={qty} onChange={setQty} name={t("howMany")} />
       <div className="tiles four">{[2, 5, 10, 12].map((n) => <button key={n} className="tile short" aria-pressed={qty === n} onClick={() => setQty(n)}>{n}</button>)}</div>
       <button className="solid push" disabled={busy || qty < 1} onClick={save}>{busy ? <span className="spin" /> : t("next")}</button>
@@ -147,9 +147,15 @@ export default function AddPieces() {
       <p className="code">{done!.code}</p>
       <p className="soft middle">{qty} {t("pieces")}</p>
       <Link className="button" href={`/labels?code=${encodeURIComponent(done!.code)}&n=${qty}`} target="_blank"><Icon name="print" size={24} />{t("printTags")} ({qty})</Link>
-      <button className="solid push" onClick={() => { setDraft(null); setStep("photo"); }}>{t("nextPiece")}</button>
+      <button className="solid push" onClick={() => { if (draft) URL.revokeObjectURL(draft.preview); setDraft(null); setStep("photo"); }}>{t("nextPiece")}</button>
     </main>
   );
+}
+
+/** The photo just taken, shown from the phone itself: no waiting for the network. */
+function Mine({ src }: { src: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- a local photo
+  return <img className="photo" src={src} alt="" />;
 }
 
 function StartBag({ vendors, onStart, reload }: { vendors: { id: number; code: string; name: string; active: boolean }[]; onStart: (b: Bag) => void; reload: () => Promise<void> }) {
