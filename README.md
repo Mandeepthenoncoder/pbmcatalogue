@@ -39,6 +39,6 @@ are not compared with photos saved with the other, so connect Bedrock before rea
 ## Where things are
 
 - `migrations/`: tables, access rules and the stock logic. Never edit an applied file; add a new one.
-- `app/(app)/`: the screens. `lib/words.ts`: every word, in English, Hindi and Telugu.
+- `app/(app)/`: the screens. `lib/words.ts`: the words on the cataloger and approver screens, in plain English.
 - `lib/fingerprint.ts`: photo matching. `lib/storage.ts`: photo files.
 - `app/api/billing/`: what the billing software calls. Instructions are on the Billing screen.

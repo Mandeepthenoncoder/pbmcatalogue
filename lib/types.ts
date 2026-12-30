@@ -1,12 +1,11 @@
 export type Role = "cataloger" | "approver" | "admin";
-export type Lang = "en" | "hi" | "te";
 export type Water = "fresh" | "salt";
 export type Kind = "piece" | "shelf" | "colour" | "shape" | "pearl";
 
-export type Me = { user_id: string; name: string; role: Role; language: Lang; active: boolean; login: string };
+export type Me = { user_id: string; name: string; role: Role; active: boolean; login: string };
 export type Vendor = { id: number; code: string; name: string; active: boolean };
 export type Option = {
-  id: number; kind: Kind; label_en: string; label_hi: string | null; label_te: string | null;
+  id: number; kind: Kind; label_en: string;
   icon: string | null; hex: string | null; prefix: string | null; sort: number; active: boolean;
 };
 export type Item = {

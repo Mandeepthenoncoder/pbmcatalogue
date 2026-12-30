@@ -35,7 +35,7 @@ export default function Piece() {
       setOthers(must(o) as Item[]);
       setMoves(must(m) as Move[]);
     } catch (error) { problem(error); setItem((old) => old ?? null); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- problem changes with the language only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- problem only changes when the lists reload
   }, [code]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the network answers
   useEffect(() => { void load(); }, [load]);

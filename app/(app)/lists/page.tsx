@@ -36,7 +36,7 @@ export default function Lists() {
         const ok = await run(() => tab === "vendor"
           ? backend().from("vendors").insert({ code: get("code")!.toUpperCase(), name: get("name") })
           : backend().from("options").insert({
-              kind: tab, label_en: get("en"), label_hi: get("hi"), label_te: get("te"),
+              kind: tab, label_en: get("en"),
               ...(icons ? { icon: icon ?? "other" } : {}), ...(tab === "colour" ? { hex: get("hex") } : {}), ...(tab === "shelf" ? { prefix: get("prefix")!.toUpperCase() } : {}),
             }));
         if (ok) { form.reset(); setIcon(null); }
@@ -45,9 +45,7 @@ export default function Lists() {
           <><label>Short name<input name="code" required maxLength={6} pattern="[A-Za-z0-9]{1,6}" placeholder="HM" /></label><label>Full name<input name="name" required maxLength={120} /></label></>
         ) : (
           <>
-            <label>English<input name="en" required maxLength={60} /></label>
-            <label>Hindi<input name="hi" maxLength={60} lang="hi" /></label>
-            <label>Telugu<input name="te" maxLength={60} lang="te" /></label>
+            <label>Name<input name="en" required maxLength={60} /></label>
             {tab === "colour" && <label>Colour<input name="hex" type="color" defaultValue="#f3c3a5" /></label>}
             {tab === "shelf" && <label>Code letters<input name="prefix" required maxLength={3} pattern="[A-Za-z]{1,3}" placeholder="B" /></label>}
           </>
@@ -63,7 +61,7 @@ export default function Lists() {
           : options.filter((o) => o.kind === tab).map((o) => (
             <li key={o.id} className={o.active ? "" : "off"}>
               {o.hex ? <span className="pearl" style={{ "--c": o.hex } as React.CSSProperties} /> : o.icon ? <Icon name={o.icon} size={36} /> : null}
-              <span className="grow"><b>{o.label_en}</b><span className="soft">{[o.label_hi, o.label_te].filter(Boolean).join(" · ")}</span></span>
+              <b className="grow">{o.label_en}</b>
               {o.prefix && <b className="tagcode">{o.prefix}</b>}
               <button onClick={() => run(() => backend().from("options").update({ active: !o.active }).eq("id", o.id))}>{o.active ? "Hide" : "Show"}</button>
             </li>

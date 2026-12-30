@@ -3,6 +3,7 @@
 Read README.md first. The owner is not technical: use plain words, and keep every cataloger screen to one question with pictures.
 
 - Hosting and backend: AWS Amplify Gen 3, Region ap-south-1. `aws amplifygen3 deploy` goes to `preview`. Production only after the owner says yes.
+- English only: the owner asked for no Hindi or Telugu. The old language columns in the database are unused.
 - First version has no Gold category and no tag colour coding.
 - Photo matching uses the outline method until Amazon Bedrock is allowed in the AWS project. When it is, connect it and redo the fingerprints of saved photos before anyone relies on matching.
 

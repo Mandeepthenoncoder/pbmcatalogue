@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Hind, Hind_Guntur } from "next/font/google";
+import { Hind } from "next/font/google";
 import "./globals.css";
 
-const latin = Hind({ subsets: ["latin", "devanagari"], weight: ["400", "500", "600"], variable: "--hind" });
-const telugu = Hind_Guntur({ subsets: ["telugu"], weight: ["400", "500", "600"], variable: "--hind-te" });
+const hind = Hind({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--hind" });
 
 export const metadata: Metadata = {
   title: "Pearls by Mangatrai catalogue",
@@ -14,5 +13,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={`${latin.variable} ${telugu.variable}`}><body>{children}</body></html>;
+  return <html lang="en" className={hind.variable}><body>{children}</body></html>;
 }

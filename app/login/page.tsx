@@ -3,15 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LANGUAGES } from "@/components/app";
 import { backend } from "@/lib/backend";
 import { loginToEmail } from "@/lib/login";
-import type { Lang } from "@/lib/types";
 import { isWord, say, type Word } from "@/lib/words";
 
 export default function Login() {
   const router = useRouter();
-  const [lang, setLang] = useState<Lang>("en");
   const [problem, setProblem] = useState<Word | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -33,15 +30,12 @@ export default function Login() {
   return (
     <main className="login">
       <span className="big-pearl" aria-hidden="true" />
-      <h1>{say(lang, "brand")}</h1>
-      <div className="row centre-row" role="group" aria-label="Language">
-        {LANGUAGES.map(([code, name]) => <button key={code} className="chip" aria-pressed={lang === code} onClick={() => setLang(code)}>{name}</button>)}
-      </div>
+      <h1>{say("brand")}</h1>
       <form onSubmit={(e) => { e.preventDefault(); void submit(new FormData(e.currentTarget)); }}>
-        <label>{say(lang, "loginName")}<input name="login" autoComplete="username" autoCapitalize="none" required /></label>
-        <label>{say(lang, "password")}<input name="password" type="password" autoComplete="current-password" required /></label>
-        {problem && <p className="bad" role="alert">{say(lang, problem)}</p>}
-        <button className="solid" disabled={busy}>{busy ? <span className="spin" /> : say(lang, "signIn")}</button>
+        <label>{say("loginName")}<input name="login" autoComplete="username" autoCapitalize="none" required /></label>
+        <label>{say("password")}<input name="password" type="password" autoComplete="current-password" required /></label>
+        {problem && <p className="bad" role="alert">{say(problem)}</p>}
+        <button className="solid" disabled={busy}>{busy ? <span className="spin" /> : say("signIn")}</button>
       </form>
       <Link className="soft" href="/reset">Admin: set or reset my password</Link>
     </main>

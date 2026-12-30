@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { LANGUAGES, must, useApp } from "@/components/app";
+import { must, useApp } from "@/components/app";
 import { backend } from "@/lib/backend";
 import { call, json } from "@/lib/photo";
 import type { Me, Role } from "@/lib/types";
@@ -19,7 +19,7 @@ export default function People() {
   const [resetting, setResetting] = useState<string | null>(null);
   const load = useCallback(async () => {
     try { setPeople(must(await backend().from("staff").select("*").order("created_at")) as Me[]); } catch (error) { problem(error); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- problem changes with the language only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- problem only changes when the lists reload
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the network answers
   useEffect(() => { void load(); }, [load]);
@@ -43,7 +43,6 @@ export default function People() {
         <label>Sign-in name<input name="login" required autoCapitalize="none" autoComplete="off" placeholder="ravi" /></label>
         <label>Password<input name="password" type="text" required minLength={8} autoComplete="off" /></label>
         <label>Job<select name="role">{ROLES.map(([r, text]) => <option key={r} value={r}>{text}</option>)}</select></label>
-        <label>Language<select name="language" defaultValue="hi">{LANGUAGES.map(([l, text]) => <option key={l} value={l}>{text}</option>)}</select></label>
         <button className="solid">Add</button>
         {note && <p role="status">{note}</p>}
       </form>

@@ -5,21 +5,18 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { backend } from "@/lib/backend";
 import { Problem, searchPhoto } from "@/lib/photo";
-import type { Kind, Lang, Match, Me, Option, Vendor } from "@/lib/types";
+import type { Kind, Match, Me, Option, Vendor } from "@/lib/types";
 import { isWord, say, type Word } from "@/lib/words";
 import { Icon } from "./icon";
 import { PhotoButton, PieceCard } from "./parts";
 
 type App = {
-  me: Me; lang: Lang; t: (w: Word) => string; label: (id: number | null) => string;
+  me: Me; t: (w: Word) => string; label: (id: number | null) => string;
   options: Option[]; of: (kind: Kind) => Option[]; vendors: Vendor[];
   reload: () => Promise<void>; speak: (text: string) => void; problem: (error: unknown) => void;
 };
 const Context = createContext<App | null>(null);
 export const useApp = () => useContext(Context)!;
-
-const VOICE: Record<Lang, string> = { en: "en-IN", hi: "hi-IN", te: "te-IN" };
-export const LANGUAGES: [Lang, string][] = [["en", "English"], ["hi", "हिन्दी"], ["te", "తెలుగు"]];
 
 /** Supabase-style results: throw the error so one catch handles everything. */
 export function must<T>(result: { data: T | null; error: { message: string; status?: number } | null }): T {
@@ -63,8 +60,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the network answers
   useEffect(() => { void start(); }, [start]);
 
-  const lang = me?.language ?? "en";
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => {
     if (!note) return;
     const timer = setTimeout(() => setNote(null), 6000);
@@ -72,30 +67,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [note]);
 
   const app = useMemo<App | null>(() => me && {
-    me, lang, options, vendors, reload,
-    t: (w) => say(lang, w),
+    me, options, vendors, reload,
+    t: say,
     of: (kind) => options.filter((o) => o.kind === kind && o.active),
-    label: (id) => {
-      const o = options.find((x) => x.id === id);
-      return o ? (lang === "hi" ? o.label_hi : lang === "te" ? o.label_te : null) || o.label_en : "";
-    },
+    label: (id) => options.find((x) => x.id === id)?.label_en ?? "",
     speak: (text) => {
       if (!("speechSynthesis" in window)) return;
       speechSynthesis.cancel();
       const line = new SpeechSynthesisUtterance(text);
-      line.lang = VOICE[lang];
-      line.voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-") === VOICE[lang]) ?? null;
+      line.lang = "en-IN";
+      line.voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-") === "en-IN") ?? null;
       line.rate = 0.9;
       speechSynthesis.speak(line);
     },
     problem: (error) => {
       const code = error instanceof Error ? error.message : "";
       if (code === "SIGNED_OUT") router.replace("/login?problem=SIGNED_OUT");
-      setNote(say(lang, isWord(code) ? code : /fetch|network/i.test(code) ? "OFFLINE" : "FAILED"));
+      setNote(say(isWord(code) ? code : /fetch|network/i.test(code) ? "OFFLINE" : "FAILED"));
     },
-  }, [me, lang, options, vendors, reload, router]);
+  }, [me, options, vendors, reload, router]);
 
-  if (failed) return <main className="centre"><p>{say(lang, "OFFLINE")}</p><button className="solid" onClick={() => { setFailed(false); void start(); }}>{say(lang, "tryAgain")}</button></main>;
+  if (failed) return <main className="centre"><p>{say("OFFLINE")}</p><button className="solid" onClick={() => { setFailed(false); void start(); }}>{say("tryAgain")}</button></main>;
   if (!app) return <main className="centre"><span className="pearl-wait" role="status" aria-label="Please wait" /></main>;
 
   const { t } = app;
@@ -124,11 +116,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="top">
         <Link href="/" className="brand">{t("brand")}</Link>
         <PhotoButton className="quiet" onPhoto={search} busy={searching}><Icon name="photoSearch" size={24} /><span>{t("search")}</span></PhotoButton>
-        <select aria-label="Language" value={lang} onChange={async (e) => {
-          const language = e.target.value as Lang;
-          setMe({ ...app.me, language });
-          await backend().rpc("set_my_language", { p_language: language });
-        }}>{LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select>
         <button className="quiet round" aria-label={t("signOut")} title={t("signOut")} onClick={async () => { await backend().auth.signOut(); router.replace("/login"); }}><Icon name="out" size={22} /></button>
       </header>
       <nav className="tabs" aria-label="Main">

@@ -29,7 +29,7 @@ export default function Stock() {
       } catch (error) { if (live) { problem(error); setItems((old) => old ?? []); } }
     }, text ? 250 : 0);
     return () => { live = false; clearTimeout(timer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- problem changes with the language only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- problem only changes when the lists reload
   }, [text, piece, pages]);
 
   return (

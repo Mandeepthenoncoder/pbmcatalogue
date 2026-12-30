@@ -24,7 +24,7 @@ export default function Review() {
       setTotal(answer.count ?? rows.length);
       setList(rows.map((r) => ({ ...r, item: items.find((i) => i.id === r.type_id)! })).filter((r) => r.item));
     } catch (error) { problem(error); setList((old) => old ?? []); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- problem changes with the language only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- problem only changes when the lists reload
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the network answers
   useEffect(() => { void load(); }, [load]);

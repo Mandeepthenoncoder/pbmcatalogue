@@ -14,7 +14,7 @@ export default function Billing() {
   const [site, setSite] = useState("");
   const load = useCallback(async () => {
     try { setKeys(must(await backend().from("billing_keys").select("id, name, hint, created_at, last_used_at, revoked_at").order("id")) as Key[]); } catch (error) { problem(error); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- problem changes with the language only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- problem only changes when the lists reload
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- browser address and network answers
   useEffect(() => { setSite(location.origin); void load(); }, [load]);
