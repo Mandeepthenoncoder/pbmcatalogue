@@ -4,26 +4,28 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { must, useApp } from "@/components/app";
 import { Icon } from "@/components/icon";
-import { CardNumber, FactPicker, factsReady, labelsLink, Photo, PhotoButton, Qr, qrText, Question, Stepper } from "@/components/parts";
+import { CardNumber, FactPicker, factsReady, Grams, Photo, PhotoButton, Qr, Question, Stepper } from "@/components/parts";
 import { backend } from "@/lib/backend";
 import { VERY_CLOSE } from "@/lib/match";
 import { addPhoto } from "@/lib/photo";
+import { sizeText } from "@/lib/size";
+import { gramsOf, labelsLink, qrText, tagLines, type Tag } from "@/lib/tag";
 import type { Bag, Entry, Facts, Item, Match, Water } from "@/lib/types";
 
 type Step = "bag" | "photo" | "match" | "which" | "facts" | "count" | "tag";
 type Draft = { photo: string; preview: string; matches: Match[]; type: Match | null; design: Match | null };
 /** One colour (or one existing type) of the design in hand, with its own count and its own QR. */
-type Line = { ref: string; type: Item | null; colour: number; size: number; qty: number };
-type Done = { entry_id: number; code: string; no: string; colour: number; qty: number };
-const EMPTY: Facts = { piece: null, shelf: null, pearl: null, colour: null, shape: null, size: null };
+type Line = { ref: string; type: Item | null; colour: number; size: string; qty: number; grams: string[] };
+type Done = Tag & { entry_id: number; colour: number };
+const EMPTY: Facts = { piece: null, shelf: null, pearl: null, colour: null, shape: null, size: null, sizeTo: null };
 
 const factsOf = (m: Match): Facts => ({
-  piece: m.item.piece_id, shelf: m.item.shelf_id, pearl: m.item.pearl_id, colour: m.item.colour_id, shape: m.item.shape_id, size: Number(m.item.size_mm),
+  piece: m.item.piece_id, shelf: m.item.shelf_id, pearl: m.item.pearl_id, colour: m.item.colour_id, shape: m.item.shape_id, size: Number(m.item.size_mm), sizeTo: m.item.size_to == null ? null : Number(m.item.size_to),
 });
 
 /** The cataloger's whole job: bag, photo, "do we have this?", how many, tag. One question at a time. */
 export default function AddPieces() {
-  const { t, label, me, vendors, reload, problem } = useApp();
+  const { t, label, me, options, vendors, reload, problem } = useApp();
   const [step, setStep] = useState<Step | null>(null);
   const [bag, setBag] = useState<Bag | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -31,6 +33,7 @@ export default function AddPieces() {
   const [colours, setColours] = useState<number[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
   const [itemNo, setItemNo] = useState("");
+  const [malaNo, setMalaNo] = useState("");
   const [done, setDone] = useState<Done[]>([]);
   const [busy, setBusy] = useState(false);
   const last = useRef<Facts>(EMPTY);
@@ -53,6 +56,7 @@ export default function AddPieces() {
     const { id, matches } = await addPhoto(file);
     setDraft({ photo: id, preview: URL.createObjectURL(file), matches, type: null, design: null });
     setItemNo("");
+    setMalaNo("");
     if (matches.length) return setStep("match");
     guess(last.current);
     setStep("facts");
@@ -71,17 +75,21 @@ export default function AddPieces() {
     setStep("facts");
   };
 
+  const end = (v: string) => v.replace(/[^A-Za-z0-9]+$/, "");
+  const tagNo = end(itemNo);
+  const weighed = !!options.find((o) => o.id === (draft?.type ? draft.type.item.piece_id : facts.piece))?.weighed;
+
   /** "Same": the design is known. If it has several colours, ask how many of each, from 0: the photo does not tell the colour surely. */
   const same = (m: Match) => run(async () => {
     const types = must(await backend().from("catalogue").select("*").eq("design_id", m.design_id).order("id")) as Item[];
     setDraft({ ...draft!, type: m, design: null });
     setItemNo(m.item.item_no ?? "");
-    setLines(types.map((x) => ({ ref: crypto.randomUUID(), type: x, colour: x.colour_id, size: Number(x.size_mm), qty: types.length === 1 ? 1 : 0 })));
+    setLines(types.map((x) => ({ ref: crypto.randomUUID(), type: x, colour: x.colour_id, size: sizeText(x.size_mm, x.size_to), qty: types.length === 1 ? 1 : 0, grams: [] })));
     setStep("count");
   });
   const count = () => {
     // Going back and forth keeps the counts of colours that are still chosen.
-    setLines(colours.map((colour) => lines.find((l) => !l.type && l.colour === colour) ?? { ref: crypto.randomUUID(), type: null, colour, size: facts.size!, qty: 1 }).map((l) => ({ ...l, size: facts.size! })));
+    setLines(colours.map((colour) => lines.find((l) => !l.type && l.colour === colour) ?? { ref: crypto.randomUUID(), type: null, colour, size: "", qty: 1, grams: [] }).map((l) => ({ ...l, size: sizeText(facts.size, facts.sizeTo) })));
     setStep("count");
   };
 
@@ -92,14 +100,17 @@ export default function AddPieces() {
     // its ref, so trying again after a lost connection never adds a colour twice.
     for (const line of lines.filter((l) => l.qty > 0)) {
       const no = line.type && lines.length > 1 ? line.type.item_no ?? "" : tagNo;
+      const grams = weighed ? gramsOf(line.grams, line.qty) : null;
       const rows = must(await backend().rpc("add_piece", {
-        p_ref: line.ref, p_bag: bag!.id, p_photo: d.photo, p_qty: line.qty, p_item_no: no || null,
+        p_ref: line.ref, p_bag: bag!.id, p_photo: d.photo, p_qty: line.qty, p_item_no: no || null, p_grams: grams, p_tag_no: (weighed && end(malaNo)) || null,
         ...(line.type ? { p_type: line.type.id } : {
           p_design: design, p_shelf: facts.shelf, p_piece: facts.piece, p_pearl: bag!.water === "salt" ? facts.pearl : null,
-          p_colour: line.colour, p_shape: facts.shape, p_size: facts.size,
+          p_colour: line.colour, p_shape: facts.shape, p_size: facts.size, p_size_to: facts.sizeTo,
         }),
       })) as { entry_id: number; code: string }[];
-      saved.push({ entry_id: rows[0].entry_id, code: rows[0].code, no, colour: line.colour, qty: line.qty });
+      const tag = { entry_id: rows[0].entry_id, code: rows[0].code, item: no, colour: line.colour };
+      if (grams) saved.push(...grams.map((g) => ({ ...tag, grams: g, no: end(malaNo), n: 1 })));
+      else saved.push({ ...tag, n: line.qty });
       if (!line.type && !design) design = (must(await backend().rpc("find_code", { p_code: rows[0].code })) as Item[])[0].design_id;
     }
     last.current = d.type ? factsOf(d.type) : { ...facts, colour: colours[0] };
@@ -108,7 +119,6 @@ export default function AddPieces() {
     setStep("tag");
   });
 
-  const tagNo = itemNo.replace(/[^A-Za-z0-9]+$/, "");
   const vendor = vendors.find((v) => v.id === bag?.vendor_id);
   if (!step) return null;
 
@@ -141,7 +151,7 @@ export default function AddPieces() {
             void same(m);
           }} disabled={busy}>
             <span className="thumb"><Photo id={m.photo_id} alt="" /></span>
-            <span className="grow"><b>{label(m.item.shelf_id)} {m.item.number}</b><span>{label(m.item.colour_id)}, {Number(m.item.size_mm)} mm</span>{m.likeness >= VERY_CLOSE ? <b className="close">{t("veryClose")}</b> : <span className="soft">{m.item.stock} {t("inStock")}</span>}</span>
+            <span className="grow"><b>{label(m.item.shelf_id)} {m.item.number}</b><span>{label(m.item.colour_id)}, {sizeText(m.item.size_mm, m.item.size_to)}</span>{m.likeness >= VERY_CLOSE ? <b className="close">{t("veryClose")}</b> : <span className="soft">{m.item.stock} {t("inStock")}</span>}</span>
             <span className="chip">{t("same")}</span>
           </button>
         ))}
@@ -163,7 +173,10 @@ export default function AddPieces() {
   );
 
   if (step === "count") {
-    const setQty = (ref: string, qty: number) => setLines(lines.map((l) => (l.ref === ref ? { ...l, qty } : l)));
+    const change = (ref: string, part: Partial<Line>) => setLines(lines.map((l) => (l.ref === ref ? { ...l, ...part } : l)));
+    const setQty = (ref: string, qty: number) => change(ref, { qty });
+    const counted = lines.filter((l) => l.qty > 0);
+    const ready = !weighed || counted.every((l) => gramsOf(l.grams, l.qty) && (tagNo || l.type?.item_no));
     const one = lines.length === 1 ? lines[0] : null, total = lines.reduce((n, l) => n + l.qty, 0);
     return (
       <main className="flow">
@@ -173,39 +186,43 @@ export default function AddPieces() {
           <>
             <Stepper value={one.qty} onChange={(n) => setQty(one.ref, n)} name={t("howMany")} />
             <div className="tiles four">{[2, 5, 10, 12].map((n) => <button key={n} className="tile short" aria-pressed={one.qty === n} onClick={() => setQty(one.ref, n)}>{n}</button>)}</div>
+            {weighed && one.qty > 0 && <Grams qty={one.qty} value={one.grams} onChange={(grams) => change(one.ref, { grams })} />}
           </>
         ) : (
           <ul className="each">{lines.map((l) => (
             <li key={l.ref} className={l.qty ? "" : "none"}>
               <Dot id={l.colour} />
-              <span className="grow"><b>{label(l.colour)}</b><span className="soft">{l.size} mm{l.type?.item_no ? ` · ${l.type.item_no}` : ""}</span></span>
+              <span className="grow"><b>{label(l.colour)}</b><span className="soft">{l.size}{l.type?.item_no ? ` · ${l.type.item_no}` : ""}</span></span>
               <Stepper value={l.qty} min={0} onChange={(n) => setQty(l.ref, n)} name={label(l.colour)} />
+              {weighed && l.qty > 0 && <Grams qty={l.qty} value={l.grams} onChange={(grams) => change(l.ref, { grams })} />}
             </li>
           ))}</ul>
         )}
         {(one || !draft!.type) && <CardNumber value={itemNo} onChange={setItemNo} />}
+        {weighed && <CardNumber value={malaNo} onChange={setMalaNo} label={t("tagNumber")} />}
+        {!ready && total > 0 && <p className="soft">{t("malaNeeds")}</p>}
         {draft!.type && !one && <button onClick={() => otherColour(draft!.type!)}>{t("otherColour")}</button>}
-        <button className="solid push" disabled={busy || total < 1} onClick={save}>{busy ? <span className="spin" /> : t("next")}</button>
+        <button className="solid push" disabled={busy || total < 1 || !ready} onClick={save}>{busy ? <span className="spin" /> : t("next")}</button>
       </main>
     );
   }
 
-  const total = done.reduce((n, d) => n + d.qty, 0);
+  const total = done.reduce((n, d) => n + d.n, 0);
   return (
     <main className="flow">
       <Question title={t(done.length > 1 ? "stickTags" : "stickTag")} />
       {done.length === 1 ? (
         <>
-          <Qr code={qrText(done[0].code, done[0].no)} size={190} />
-          <p className="code">{done[0].no || done[0].code}{done[0].no && <span>{done[0].code}</span>}</p>
+          <Qr code={qrText(done[0])} size={190} />
+          <p className={done[0].grams ? "code even" : "code"}>{tagLines(done[0]).map((line) => <span key={line}>{line}</span>)}</p>
           <p className="soft middle">{total} {t(total === 1 ? "onePiece" : "pieces")}</p>
         </>
       ) : (
-        <ul className="each">{done.map((d) => (
-          <li key={d.entry_id}><Qr code={qrText(d.code, d.no)} size={84} /><span className="grow"><b className="row"><Dot id={d.colour} />{label(d.colour)}</b><span>{d.no || d.code}{d.no && <span className="soft"> · {d.code}</span>}</span><span className="soft">{d.qty} {t(d.qty === 1 ? "onePiece" : "pieces")}</span></span></li>
+        <ul className="each">{done.map((d, i) => (
+          <li key={i}><Qr code={qrText(d)} size={84} /><span className="grow"><b className="row"><Dot id={d.colour} />{label(d.colour)}</b>{tagLines(d).map((line) => <span key={line}>{line}</span>)}{!d.grams && <span className="soft">{d.n} {t(d.n === 1 ? "onePiece" : "pieces")}</span>}</span></li>
         ))}</ul>
       )}
-      <Link className="button" href={labelsLink(done.map((d) => ({ code: d.code, no: d.no, n: d.qty })))} target="_blank"><Icon name="print" size={24} />{t("printTags")} ({total})</Link>
+      <Link className="button" href={labelsLink(done)} target="_blank"><Icon name="print" size={24} />{t("printTags")} ({total})</Link>
       <button className="solid push" onClick={() => { if (draft) URL.revokeObjectURL(draft.preview); setDraft(null); setStep("photo"); }}>{t("nextPiece")}</button>
     </main>
   );

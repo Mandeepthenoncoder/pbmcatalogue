@@ -40,6 +40,8 @@ const ART: Record<string, React.ReactNode> = {
   tangled: <path d="M8 24c16-20 32 28 48 6M8 38c16-20 32 28 48 6M8 52c16-20 32 20 48-4" />,
   charms: <><path d="M8 14c8 16 40 16 48 0M18 24v8M32 27v10M46 24v8" /><circle cx="18" cy="37" r="5" /><circle cx="32" cy="42" r="5" /><circle cx="46" cy="37" r="5" /></>,
   other: <path d="M20 32h.1M32 32h.1M44 32h.1" strokeWidth="7" />,
+  oneSize: <>{ring(32, 12, 24, 36, 0, 180, 11, 3.4)}</>,
+  graded: <>{[2, 2.6, 3.3, 4.2, 5.2, 6.4, 5.2, 4.2, 3.3, 2.6, 2].map((r, i) => { const a = (Math.PI * i) / 10; return <circle key={i} cx={(32 + 25 * Math.cos(a)).toFixed(1)} cy={(10 + 38 * Math.sin(a)).toFixed(1)} r={r} />; })}</>,
   // app
   camera: <><path d="M6 20h13l5-8h16l5 8h13v32H6Z" /><circle cx="32" cy="35" r="10" /></>,
   photoSearch: <><path d="M8 20V10h10M56 20V10H46M8 44v10h10" /><circle cx="31" cy="31" r="11" /><path d="m40 40 14 14" /></>,

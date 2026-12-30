@@ -5,8 +5,10 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { must, useApp } from "@/components/app";
 import { Icon } from "@/components/icon";
-import { CardNumber, labelsLink, Photo, PieceCard, Qr, qrText } from "@/components/parts";
+import { CardNumber, Photo, PieceCard, Qr } from "@/components/parts";
 import { backend } from "@/lib/backend";
+import { sizeText } from "@/lib/size";
+import { labelsLink, qrText, type Tag } from "@/lib/tag";
 import type { Item } from "@/lib/types";
 
 type Move = { id: number; qty: number; reason: string; bill_no: string | null; note: string | null; created_at: string };
@@ -17,6 +19,7 @@ export default function Piece() {
   const [item, setItem] = useState<Item | null | undefined>();
   const [others, setOthers] = useState<Item[]>([]);
   const [moves, setMoves] = useState<Move[]>([]);
+  const [weights, setWeights] = useState<{ grams: number; no: string | null }[]>([]);
   const [count, setCount] = useState("");
   const [itemNo, setItemNo] = useState("");
 
@@ -27,12 +30,14 @@ export default function Piece() {
       if (!found) return;
       setCount(String(found.stock));
       setItemNo(found.item_no ?? "");
-      const [o, m] = await Promise.all([
+      const [o, m, e] = await Promise.all([
         backend().from("catalogue").select("*").eq("design_id", found.design_id).eq("live", true).neq("id", found.id),
         backend().from("stock_moves").select("id, qty, reason, bill_no, note, created_at").eq("type_id", found.id).order("id", { ascending: false }).limit(20),
+        backend().from("entries").select("grams, tag_no").eq("type_id", found.id).neq("status", "rejected").not("grams", "is", null).order("id"),
       ]);
       setOthers(must(o) as Item[]);
       setMoves(must(m) as Move[]);
+      setWeights((must(e) as { grams: number[]; tag_no: string | null }[]).flatMap((x) => x.grams.map((g) => ({ grams: Number(g), no: x.tag_no }))));
     } catch (error) { problem(error); setItem((old) => old ?? null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- problem only changes when the lists reload
   }, [code]);
@@ -47,8 +52,11 @@ export default function Piece() {
   };
   const facts: [string, string][] = [
     [t("piece"), label(item.piece_id)], [t("pearl"), [t(item.water), label(item.pearl_id)].filter(Boolean).join(", ")], [t("colour"), label(item.colour_id)],
-    [t("shape"), label(item.shape_id)], [t("size"), `${Number(item.size_mm)} mm`], [t("vendor"), item.vendors.join(", ") || "–"],
+    [t("shape"), label(item.shape_id)], [t("size"), sizeText(item.size_mm, item.size_to)], [t("vendor"), item.vendors.join(", ") || "–"],
+    ...(weights.length ? [[t("grams"), weights.map((w) => w.grams).join(", ")] as [string, string]] : []),
   ];
+  const tag = { code: item.code, item: item.item_no };
+  const tags: Tag[] = weights.length ? weights.map((w) => ({ ...tag, ...w, n: 1 })) : [{ ...tag, n: Math.max(1, item.stock) }];
   return (
     <main className="wide piece">
       {item.photo_id && <Photo id={item.photo_id} alt="" full />}
@@ -56,8 +64,8 @@ export default function Piece() {
         <h1>{label(item.shelf_id)} {item.number}</h1>
         <p className="headline"><b>{item.item_no ?? item.code}</b><span className={item.stock > 0 ? "" : "bad"}>{item.live ? `${item.stock} ${t("inStock")}` : t("waiting")}</span></p>
         <dl>{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-        <div className="row"><Qr code={qrText(item.code, item.item_no)} size={84} /><b className="code">{item.item_no ?? item.code}{item.item_no && <span>{item.code}</span>}</b>
-          <Link className="button grow" href={labelsLink([{ code: item.code, no: item.item_no, n: item.stock }])} target="_blank"><Icon name="print" size={24} />{t("printTags")}</Link></div>
+        <div className="row"><Qr code={qrText(tag)} size={84} /><b className="code">{item.item_no ?? item.code}{item.item_no && <span>{item.code}</span>}</b>
+          <Link className="button grow" href={labelsLink(tags)} target="_blank"><Icon name="print" size={24} />{t("printTags")}</Link></div>
         {boss && (
           <form className="inline" onSubmit={(e) => { e.preventDefault(); void change("set_item_no", { p_item_no: itemNo || null }); }}>
             <CardNumber value={itemNo} onChange={setItemNo} /><button>{t("save")}</button>

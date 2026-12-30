@@ -38,7 +38,7 @@ export default function Lists() {
           ? backend().from("vendors").insert({ code: get("code")!.toUpperCase(), name: get("name") })
           : backend().from("options").insert({
               kind: tab, label_en: get("en"),
-              ...(icons ? { icon: icon ?? "other" } : {}), ...(tab === "colour" ? { hex: get("hex") } : {}), ...(tab === "shelf" ? { prefix: freePrefix(get("en")!, options.map((o) => o.prefix)) } : {}),
+              ...(icons ? { icon: icon ?? "other" } : {}), ...(tab === "piece" ? { weighed: /mala|necklace|haar/i.test(get("en")!) } : {}), ...(tab === "colour" ? { hex: get("hex") } : {}), ...(tab === "shelf" ? { prefix: freePrefix(get("en")!, options.map((o) => o.prefix)) } : {}),
             }));
         if (ok) { form.reset(); setIcon(null); }
       }}>

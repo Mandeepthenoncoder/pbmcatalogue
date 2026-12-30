@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { must, useApp } from "@/components/app";
 import { Icon } from "@/components/icon";
-import { CardNumber, FactPicker, factsReady, Photo, Stepper } from "@/components/parts";
+import { CardNumber, FactPicker, factsReady, Grams, Photo, Stepper } from "@/components/parts";
 import { backend } from "@/lib/backend";
+import { sizeText } from "@/lib/size";
+import { gramsOf } from "@/lib/tag";
 import type { Bag, Entry, Facts, Item } from "@/lib/types";
 
 type Waiting = Entry & { bag: Bag; item: Item; by: string };
@@ -53,22 +55,26 @@ export default function Review() {
 }
 
 function One({ entry, reload, onDone }: { entry: Waiting; reload: () => Promise<void>; onDone: (text: string) => void }) {
-  const { t, label, vendors, problem } = useApp();
+  const { t, label, options, vendors, problem } = useApp();
   const { item } = entry;
   const vendor = vendors.find((v) => v.id === entry.bag.vendor_id);
   const name = `${label(item.shelf_id)} ${item.number}`;
-  const own: Facts = { piece: item.piece_id, shelf: item.shelf_id, pearl: item.pearl_id, colour: item.colour_id, shape: item.shape_id, size: Number(item.size_mm) };
+  const own: Facts = { piece: item.piece_id, shelf: item.shelf_id, pearl: item.pearl_id, colour: item.colour_id, shape: item.shape_id, size: Number(item.size_mm), sizeTo: item.size_to == null ? null : Number(item.size_to) };
   const [fixing, setFixing] = useState(false);
   const [facts, setFacts] = useState(own);
   const [qty, setQty] = useState(entry.qty);
   const [itemNo, setItemNo] = useState(entry.item_no ?? "");
+  const [malaNo, setMalaNo] = useState(entry.tag_no ?? "");
+  const [grams, setGrams] = useState((entry.grams ?? []).map((g) => String(Number(g))));
   const [busy, setBusy] = useState(false);
 
+  const weighed = (f: Facts) => !!options.find((o) => o.id === f.piece)?.weighed;
   const code = itemNo.replace(/[^A-Za-z0-9]+$/, "");
   const call = async (rpc: string, args: Record<string, unknown> = {}) => must(await backend().rpc(rpc, { p_entry: entry.id, ...args }));
   const saveFix = (f: Facts) => call("fix_entry", {
-    p_qty: Math.max(1, qty), p_pearl: item.water === "salt" ? f.pearl : null, p_colour: f.colour, p_shape: f.shape, p_size: f.size,
+    p_qty: Math.max(1, qty), p_pearl: item.water === "salt" ? f.pearl : null, p_colour: f.colour, p_shape: f.shape, p_size: f.size, p_size_to: f.sizeTo,
     p_shelf: f.shelf, p_piece: f.piece, p_item_no: code || null,
+    p_grams: weighed(f) ? gramsOf(grams, qty) : null, p_tag_no: (weighed(f) && malaNo.replace(/[^A-Za-z0-9]+$/, "")) || null,
   });
   const run = async (work: () => Promise<unknown>, done = "") => {
     setBusy(true);
@@ -78,7 +84,7 @@ function One({ entry, reload, onDone }: { entry: Waiting; reload: () => Promise<
   };
 
   const same = entry.kind === "same";
-  const words = [label(item.piece_id), t(item.water), label(item.pearl_id), label(item.colour_id), label(item.shape_id), `${Number(item.size_mm)} mm`, `${entry.qty} ${t(entry.qty === 1 ? "onePiece" : "pieces")}`].filter(Boolean);
+  const words = [entry.grams?.map((g) => `${Number(g)} g`).join(", ") ?? "", entry.tag_no ? `No. ${entry.tag_no}` : "", label(item.piece_id), t(item.water), label(item.pearl_id), label(item.colour_id), label(item.shape_id), sizeText(item.size_mm, item.size_to), `${entry.qty} ${t(entry.qty === 1 ? "onePiece" : "pieces")}`].filter(Boolean);
 
   return (
     <section className="one">
@@ -93,11 +99,12 @@ function One({ entry, reload, onDone }: { entry: Waiting; reload: () => Promise<
           <>
             <Stepper value={qty} onChange={setQty} name={t("howMany")} />
             <CardNumber value={itemNo} onChange={setItemNo} />
+            {weighed(facts) && qty > 0 && <><Grams qty={qty} value={grams} onChange={setGrams} /><CardNumber value={malaNo} onChange={setMalaNo} label={t("tagNumber")} /></>}
             <FactPicker facts={facts} water={item.water} set={setFacts} />
             <div className="actions">
-              <button onClick={() => { setFixing(false); setFacts(own); setQty(entry.qty); setItemNo(entry.item_no ?? ""); }}>{t("back")}</button>
+              <button onClick={() => { setFixing(false); setFacts(own); setQty(entry.qty); setItemNo(entry.item_no ?? ""); setMalaNo(entry.tag_no ?? ""); setGrams((entry.grams ?? []).map((g) => String(Number(g)))); }}>{t("back")}</button>
               <button className="danger" disabled={busy} onClick={() => run(() => call("reject_entry"), `${name}: ${t("rejected")}`)}>{t("notOurs")}</button>
-              <button className="solid" disabled={busy || qty < 1 || !factsReady(facts, item.water, true)} onClick={() => run(() => saveFix(facts))}>{t("save")}</button>
+              <button className="solid" disabled={busy || qty < 1 || !factsReady(facts, item.water, true) || (weighed(facts) && !gramsOf(grams, qty))} onClick={() => run(() => saveFix(facts))}>{t("save")}</button>
             </div>
           </>
         ) : (

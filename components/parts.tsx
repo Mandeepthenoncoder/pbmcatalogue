@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { photoUrl } from "@/lib/photo";
+import { sizeText } from "@/lib/size";
 import type { Facts, Item, Kind, Option, Water } from "@/lib/types";
 import { backend } from "@/lib/backend";
 import { must, useApp } from "./app";
@@ -40,18 +41,11 @@ export function PieceCard({ item, photo, onClick }: { item: Item; photo?: string
       {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind sign-in */}
       {id ? <img src={photoUrl(id)} alt="" loading="lazy" /> : <span className="blank" />}
       <b>{label(item.shelf_id)} {item.number}</b>
-      <span>{label(item.colour_id)}, {Number(item.size_mm)} mm</span>
+      <span>{label(item.colour_id)}, {sizeText(item.size_mm, item.size_to)}</span>
       <span className="row between"><b>{item.item_no ?? item.code}</b><span className={item.stock > 0 ? "" : "bad"}>{item.stock} {t("inStock")}</span></span>
     </Link>
   );
 }
-
-/** What the QR holds: our code, then the number from the card if there is one. */
-export const qrText = (code: string, itemNo?: string | null) => (itemNo ? `${code} ${itemNo}` : code);
-
-/** Opens the tag printing page for one or more kinds of tag. */
-export const labelsLink = (tags: { code: string; no?: string | null; n: number }[]) =>
-  `/labels?tags=${encodeURIComponent(tags.map((x) => [x.code, x.no ?? "", Math.max(1, x.n)].join("~")).join(","))}`;
 
 export function Qr({ code, size }: { code: string; size?: number }) {
   const [svg, setSvg] = useState("");
@@ -59,7 +53,7 @@ export function Qr({ code, size }: { code: string; size?: number }) {
   return <span className="qr" role="img" aria-label={`QR ${code}`} style={size ? { width: size, height: size } : undefined} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-const SIZES = [4, 5, 6, 7, 8, 9, 10];
+const SIZES = [3, 4, 5, 6, 7, 8, 9, 10];
 
 /** Free letters for a new design's QR codes, taken from its name: Mango becomes M, or MA, or MN. */
 export function freePrefix(name: string, used: (string | null)[]) {
@@ -84,7 +78,7 @@ function QuickAdd({ kind, piece, onDone }: { kind: Kind; piece: number | null; o
       if (known && !known.active) must(await backend().from("options").update({ active: true }).eq("id", known.id));
       if (!known) {
         const row = must(await backend().from("options").insert({
-          kind, label_en, sort: 90, ...(kind === "colour" ? { hex } : {}),
+          kind, label_en, sort: 90, ...(kind === "colour" ? { hex } : {}), ...(kind === "piece" ? { weighed: /mala|necklace|haar/i.test(label_en) } : {}),
           ...(kind === "shelf" ? { prefix: freePrefix(label_en, options.map((o) => o.prefix)), piece_ids: piece ? [piece] : null } : {}),
         }).select("id").single()) as { id: number };
         id = row.id;
@@ -102,10 +96,28 @@ function QuickAdd({ kind, piece, onDone }: { kind: Kind; piece: number | null; o
   );
 }
 
-/** The number written on the piece's card, such as 250/350. */
-export function CardNumber({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** The code written on the piece's card, such as 250/350, or with `label` another short text for the tag. */
+export function CardNumber({ value, onChange, label }: { value: string; onChange: (v: string) => void; label?: string }) {
   const { t } = useApp();
-  return <label className="cardno">{t("cardNumber")}<input value={value} maxLength={20} autoCapitalize="characters" autoComplete="off" onChange={(e) => onChange(e.target.value.replace(/[^A-Za-z0-9/.+-]/g, "").replace(/^[^A-Za-z0-9]+/, ""))} /></label>;
+  return <label className="cardno">{label ?? t("cardNumber")}<input value={value} maxLength={20} autoCapitalize="characters" autoComplete="off" onChange={(e) => onChange(e.target.value.replace(/[^A-Za-z0-9/.+-]/g, "").replace(/^[^A-Za-z0-9]+/, ""))} /></label>;
+}
+
+/** The weight of each mala: no two weigh the same. */
+export function Grams({ qty, value, onChange }: { qty: number; value: string[]; onChange: (v: string[]) => void }) {
+  const { t } = useApp();
+  return (
+    <fieldset className="grams">
+      <legend>{t(qty > 1 ? "gramsEach" : "grams")}</legend>
+      <div className="tiles">{Array.from({ length: Math.min(qty, 200) }, (_, i) => (
+        <label key={i}>{qty > 1 && <span className="soft">{i + 1}</span>}<input aria-label={`${t("grams")} ${i + 1}`} inputMode="decimal" value={value[i] ?? ""} onChange={(e) => {
+          if (!/^\d{0,5}\.?\d{0,2}$/.test(e.target.value)) return;
+          const next = Array.from({ length: Math.max(qty, value.length) }, (_, k) => value[k] ?? "");
+          next[i] = e.target.value;
+          onChange(next);
+        }} /></label>
+      ))}</div>
+    </fieldset>
+  );
 }
 
 /** The picture tiles for what makes a piece different. Used by the cataloger and by the approver's Fix. */
@@ -120,6 +132,7 @@ export function FactPicker({ facts, water, set, only, colours, setColours }: {
   const [anySize, setAnySize] = useState(facts.size != null && !SIZES.includes(facts.size));
   const show = (k: keyof Facts) => !only || only.includes(k);
   const boss = me.role === "admin";
+  const strung = of("piece").find((o) => o.id === facts.piece)?.graded ?? false, graded = facts.sizeTo != null;
   const rows: [Kind, string][] = [["piece", t("piece")], ["shelf", t("design")], ["pearl", t("pearl")], ["colour", t("colour")], ["shape", t("shape")]];
   const fits = (o: Option, piece: number | null) => o.kind !== "shelf" || !piece || !o.piece_ids || o.piece_ids.includes(piece);
   const many = (kind: Kind) => (kind === "colour" && setColours ? colours ?? [] : null);
@@ -128,7 +141,7 @@ export function FactPicker({ facts, water, set, only, colours, setColours }: {
     if (picked) return setColours!(picked.includes(o.id) ? picked.filter((id) => id !== o.id) : [...picked, o.id]);
     // A design that this piece never has is cleared, so nobody saves "2 line" earrings.
     const shelf = kind === "piece" ? of("shelf").find((x) => x.id === facts.shelf) : undefined;
-    set({ ...facts, [kind]: o.id, ...(shelf && !fits(shelf, o.id) ? { shelf: null } : {}) });
+    set({ ...facts, [kind]: o.id, ...(shelf && !fits(shelf, o.id) ? { shelf: null } : {}), ...(kind === "piece" && !o.graded ? { sizeTo: null } : {}) });
     setAdding(boss && kind === "shelf" && o.label_en === "Other" ? "shelf" : null);
   };
   return (
@@ -157,11 +170,22 @@ export function FactPicker({ facts, water, set, only, colours, setColours }: {
       {show("size") && (
         <fieldset>
           <legend>{t("size")} (mm)</legend>
-          <div className="tiles">
+          {strung && (
+            <div className="tiles two mode">
+              <button type="button" className="tile short" aria-pressed={!graded} onClick={() => set({ ...facts, sizeTo: null })}><Icon name="oneSize" size={40} />{t("oneSize")}</button>
+              <button type="button" className="tile short" aria-pressed={graded} onClick={() => { if (!graded) set({ ...facts, size: 3, sizeTo: 8 }); }}><Icon name="graded" size={40} />{t("graded")}</button>
+            </div>
+          )}
+          {graded ? (
+            <div className="range">
+              <span>{t("smallest")}</span><Stepper value={facts.size ?? 3} step={0.5} min={0.5} max={98} onChange={(size) => set({ ...facts, size, sizeTo: Math.max(facts.sizeTo!, size + 0.5) })} name={t("smallest")} />
+              <span>{t("largest")}</span><Stepper value={facts.sizeTo!} step={0.5} min={1} max={99} onChange={(sizeTo) => set({ ...facts, sizeTo, size: Math.min(facts.size ?? 3, sizeTo - 0.5) })} name={t("largest")} />
+            </div>
+          ) : <div className="tiles">
             {SIZES.map((n) => <button key={n} type="button" className="tile short" aria-pressed={facts.size === n} onClick={() => { setAnySize(false); set({ ...facts, size: n }); }}>{n}</button>)}
             <button type="button" className="tile short dashed" aria-pressed={anySize} onClick={() => { setAnySize(true); set({ ...facts, size: facts.size ?? 6 }); }}>{t("more")}</button>
-          </div>
-          {anySize && <Stepper value={facts.size ?? 6} step={0.5} min={0.5} max={99} onChange={(size) => set({ ...facts, size })} name={t("size")} />}
+          </div>}
+          {anySize && !graded && <Stepper value={facts.size ?? 6} step={0.5} min={0.5} max={99} onChange={(size) => set({ ...facts, size })} name={t("size")} />}
         </fieldset>
       )}
     </div>
@@ -180,7 +204,7 @@ export function Stepper({ value, step = 1, min = 1, max = 10000, onChange, name 
 }
 
 export const factsReady = (f: Facts, water: Water, withDesign: boolean) =>
-  !!(f.colour && f.shape && f.size && (water === "fresh" || f.pearl) && (!withDesign || (f.piece && f.shelf)));
+  !!(f.colour && f.shape && f.size && (f.sizeTo == null || f.sizeTo > f.size) && (water === "fresh" || f.pearl) && (!withDesign || (f.piece && f.shelf)));
 
 export function Photo({ id, alt, full }: { id: string; alt: string; full?: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element -- private photo behind sign-in
