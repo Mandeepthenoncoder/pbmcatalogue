@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import jsQR from "jsqr";
 import { fingerprint, toSquare } from "@/lib/fingerprint";
+import { WORTH_SHOWING } from "@/lib/match";
 import { fail, signedIn } from "@/lib/server";
 import { savePhoto } from "@/lib/storage";
 
@@ -52,8 +53,7 @@ export async function POST(request: Request) {
   const vector = JSON.stringify(embedding.map((v) => Number(v.toFixed(6))));
   const { data: near, error } = await me.db.rpc("match_photo", { p_embedding: vector, p_model: model, p_limit: save ? 3 : 9 });
   if (error) return fail(500, "SEARCH_FAILED");
-  // Below this it is clearly another piece: showing it would only confuse.
-  const matches = (near as { type_id: number; likeness: number }[]).filter((m) => m.likeness >= 0.4);
+  const matches = (near as { type_id: number; likeness: number }[]).filter((m) => m.likeness >= WORTH_SHOWING);
   const { data: items } = matches.length
     ? await me.db.from("catalogue").select("*").in("id", matches.map((m) => m.type_id))
     : { data: [] };

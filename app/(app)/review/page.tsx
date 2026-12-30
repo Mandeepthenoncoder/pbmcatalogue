@@ -5,16 +5,21 @@ import { must, useApp } from "@/components/app";
 import { Icon } from "@/components/icon";
 import { CardNumber, FactPicker, factsReady, Photo, Stepper } from "@/components/parts";
 import { backend } from "@/lib/backend";
+import { WORTH_SHOWING } from "@/lib/match";
 import type { Bag, Entry, Facts, Item, Match } from "@/lib/types";
 
 type Waiting = Entry & { bag: Bag; item: Item };
 
-/** The approver sees one waiting piece at a time, next to the closest old one. */
+/**
+ * One waiting piece at a time, oldest first, next to the closest old one. There is no list on
+ * purpose: after each answer the next piece opens by itself, and Skip puts one aside until the end.
+ */
 export default function Review() {
-  const { t, me, label, vendors, problem } = useApp();
+  const { t, me, vendors, problem } = useApp();
   const [list, setList] = useState<Waiting[] | null>(null);
   const [total, setTotal] = useState(0);
-  const [current, setCurrent] = useState<number | null>(null);
+  const [skipped, setSkipped] = useState<number[]>([]);
+  const [last, setLast] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -30,27 +35,23 @@ export default function Review() {
   useEffect(() => { void load(); }, [load]);
 
   if (me.role === "cataloger" || !list) return null;
-  const entry = list.find((r) => r.id === current) ?? list[0];
-  if (!entry) return <main className="centre"><Icon name="tick" size={64} /><h1>{t("nothingWaiting")}</h1></main>;
+  const open = list.filter((r) => !skipped.includes(r.id));
+  const entry = open[0] ?? list[0];
+  if (!entry) return <main className="centre"><Icon name="tick" size={64} /><h1>{t("nothingWaiting")}</h1>{last && <p className="soft">{last}</p>}</main>;
+  const skip = () => { setLast(""); setSkipped(open.length > 1 ? [...skipped, entry.id] : []); window.scrollTo(0, 0); };
   return (
     <main className="review">
-      <aside>
-        <h2>{total} {t("waiting")}</h2>
-        <div className="strip side">
-          {list.map((r) => (
-            <button key={r.id} aria-current={r.id === entry.id} onClick={() => setCurrent(r.id)}>
-              <Photo id={r.photo_id} alt="" />
-              <span><b>{label(r.item.piece_id)}</b><br />{r.qty} {t(r.qty === 1 ? "onePiece" : "pieces")}<br /><span className="soft">{vendors.find((v) => v.id === r.bag.vendor_id)?.code}</span></span>
-            </button>
-          ))}
-        </div>
-      </aside>
-      <One key={`${entry.id}-${entry.type_id}-${entry.qty}-${entry.item_no}`} entry={entry} reload={load} />
+      <div className="row between">
+        <div><h1>{total} {t("leftToCheck")}</h1><p className="soft">{t("from")} {vendors.find((v) => v.id === entry.bag.vendor_id)?.name}</p></div>
+        {list.length > 1 && <button onClick={skip}>{t("skip")}</button>}
+      </div>
+      {last && <p className="last" role="status"><Icon name="tick" size={20} />{last}</p>}
+      <One key={`${entry.id}-${entry.type_id}-${entry.qty}-${entry.item_no}`} entry={entry} reload={load} onDone={(text) => { setLast(text); window.scrollTo(0, 0); }} />
     </main>
   );
 }
 
-function One({ entry, reload }: { entry: Waiting; reload: () => Promise<void> }) {
+function One({ entry, reload, onDone }: { entry: Waiting; reload: () => Promise<void>; onDone: (text: string) => void }) {
   const { t, label, problem } = useApp();
   const { item } = entry;
   const name = (i: Item) => `${label(i.shelf_id)} ${i.number}`;
@@ -68,7 +69,7 @@ function One({ entry, reload }: { entry: Waiting; reload: () => Promise<void> })
     let live = true;
     (async () => {
       try {
-        const rows = must(await backend().rpc("match_entry", { p_entry: entry.id, p_limit: 3 })) as Match[];
+        const rows = (must(await backend().rpc("match_entry", { p_entry: entry.id, p_limit: 3 })) as Match[]).filter((m) => m.likeness >= WORTH_SHOWING);
         const items = rows.length ? must(await backend().from("catalogue").select("*").in("id", rows.map((r) => r.type_id))) as Item[] : [];
         if (live) setNear(rows.map((r) => ({ ...r, item: items.find((i) => i.id === r.type_id)! })).filter((r) => r.item));
       } catch (error) { if (live) { setNear([]); problem(error); } }
@@ -77,9 +78,9 @@ function One({ entry, reload }: { entry: Waiting; reload: () => Promise<void> })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one search for each entry
   }, [entry.id]);
 
-  const run = async (work: () => PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
+  const run = async (work: () => PromiseLike<{ data: unknown; error: { message: string } | null }>, done = "") => {
     setBusy(true);
-    try { must(await work()); } catch (error) { problem(error); }
+    try { must(await work()); onDone(done); } catch (error) { problem(error); }
     await reload();
     setBusy(false);
   };
@@ -111,7 +112,7 @@ function One({ entry, reload }: { entry: Waiting; reload: () => Promise<void> })
           <FactPicker facts={facts} water={item.water} set={setFacts} />
           <div className="actions">
             <button onClick={() => { setFixing(false); setFacts(own); setQty(entry.qty); setItemNo(entry.item_no ?? ""); }}>{t("back")}</button>
-            <button className="danger" disabled={busy} onClick={() => run(() => rpc("reject_entry", {}))}>{t("notOurs")}</button>
+            <button className="danger" disabled={busy} onClick={() => run(() => rpc("reject_entry", {}), `${name(item)}: ${t("rejected")}`)}>{t("notOurs")}</button>
             <button className="solid" disabled={busy || qty < 1 || !factsReady(facts, item.water, true)} onClick={() => run(() => fix(facts, null))}>{t("save")}</button>
           </div>
         </>
@@ -122,7 +123,7 @@ function One({ entry, reload }: { entry: Waiting; reload: () => Promise<void> })
           <div className="actions">
             <button disabled={busy} onClick={() => setFixing(true)}>{t("fix")}</button>
             {!same && old && <button disabled={busy} onClick={() => run(() => fix(own, old.item.design_id))}>{t("sameAsOld")}</button>}
-            <button className="solid" disabled={busy} onClick={() => run(() => rpc("approve_entry", { p_price: amount }))}><Icon name="tick" size={22} />{t(same ? "okAdd" : entry.kind === "new_type" ? "okType" : "okNew")}</button>
+            <button className="solid" disabled={busy} onClick={() => run(() => rpc("approve_entry", { p_price: amount }), `${name(item)}: ${t("addedToStock")}`)}><Icon name="tick" size={22} />{t(same ? "okAdd" : entry.kind === "new_type" ? "okType" : "okNew")}</button>
           </div>
         </>
       )}

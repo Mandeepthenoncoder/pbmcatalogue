@@ -6,7 +6,8 @@ import { must, useApp } from "@/components/app";
 import { Icon } from "@/components/icon";
 import { CardNumber, FactPicker, factsReady, Photo, PhotoButton, Qr, qrText, Question, Stepper } from "@/components/parts";
 import { backend } from "@/lib/backend";
-import { addPhoto, VERY_CLOSE } from "@/lib/photo";
+import { VERY_CLOSE } from "@/lib/match";
+import { addPhoto } from "@/lib/photo";
 import type { Bag, Entry, Facts, Match, Water } from "@/lib/types";
 
 type Step = "bag" | "photo" | "match" | "which" | "facts" | "count" | "tag";
